@@ -9,3 +9,7 @@ A lista de campos registrados é explícita; não inclui senha, hash, token, coo
 GET /api/admin/auditoria?entidade=PRODUTO&acao=ALTERAR&autor=admin&antesDe=0&limite=50. Todos os filtros opcionais; enumerações fixas, login exato, cursor por ID, limite 1–100. Apenas administrador, com sessão revalidada sob bloqueio compartilhado. A UI apresenta detalhes por campo alterado, sem HTML injetado. Não há rota de editar ou apagar auditoria; gatilho bloqueia UPDATE, DELETE e TRUNCATE. O proprietário do banco pode alterar/desabilitar gatilhos; portanto não é armazenamento imutável contra administração de infraestrutura. Produção exige separação de papéis, retenção e backups conforme política. Sem expurgo automático nesta versão.
 
 Testes de integração cobrem acesso, campos permitidos, paginação, idempotência, falha de saldo e proteção contra remoção. Validação no navegador e estratégia de retenção ainda pendentes.
+
+## Revisão 0.6.1
+
+Refinamento exclusivamente visual: filtros responsivos, rótulos de ações diferenciados, nome do alvo quando consta dos snapshots, resumo das mudanças e comparação antes/depois. Identificadores permanecem disponíveis; quando não há nome histórico, mostra-se o ID, sem inventar ou consultar um nome atual. A contagem é da página exibida, não total global. Sem alteração na API, no banco ou nas permissões. Teste visual da revisão pendente.

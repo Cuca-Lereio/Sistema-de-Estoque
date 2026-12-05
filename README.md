@@ -4,7 +4,7 @@
 
 Projeto de portfólio para gestão de estoque com foco em integridade, segurança e rastreabilidade.
 
-**Versão 0.6.0 — auditoria administrativa em desenvolvimento.** Não é uma versão de produção.
+**Versão 0.6.1 — auditoria administrativa em desenvolvimento.** Não é uma versão de produção.
 
 ## Recursos implementados
 
