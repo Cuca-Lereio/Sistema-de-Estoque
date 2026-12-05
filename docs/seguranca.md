@@ -83,3 +83,7 @@ Base: matriz acima e código 0.6.1, commit d5a5e8a8f2e3f4a18bb402f22fe8be0d1dc51
 Controles adicionais: 64 KiB de corpo para mutações JSON (incluindo chunked), login formulário de tamanho conhecido até 16 KiB, restrição de formato, 600 solicitações de API/IP/minuto e até 32 simultâneas por instância, até 2 exportações simultâneas. Resposta 413/415/429/503 conforme caso, sem confiar em IP encaminhado pelo cliente. Limites locais e aproximados por janela fixa, não proteção completa contra DDoS; teste de carga e proxy confiável pendentes. Sem mudança de esquema. O login de sessões anteriores deve ser refeito.
 
 Pendências: auditoria Java e imagem de container, lockfile npm versionado, testes manuais de autorização/CSRF/XSS, backup e restauração, revisão de infraestrutura, estratégia de retenção e separação de papéis do banco. Não expor publicamente antes de revisar esses pontos.
+
+## v0.7.1 em desenvolvimento — autenticação
+
+O filtro de login reserva a cota antes da verificação de senha e trata bloqueios por conta da mesma forma para todos os perfis. Os contadores em memória protegem uma instância por vez. O registro operacional da V5 guarda somente totais por minuto por 30 dias. A auditoria administrativa continua separada. A política completa, incluindo o risco de bloqueio intencional de administradores, a saturação, a retenção e o comportamento após reinício, está na [documentação de autenticação](autenticacao.md).
