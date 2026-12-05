@@ -126,4 +126,41 @@ class AutenticacaoTest {
             assertThat(nav.login(login,UUID.randomUUID().toString(),true)).isEqualTo(429);
         }
     }
+
+    @Autowired br.com.sistemadeestoque.estoque.EstoqueServico estoque;
+    @Autowired br.com.sistemadeestoque.usuarios.UsuariosServico usuarios;
+
+    @Test void estoquePermissoesEIntegridade() throws Exception {
+        Conta gestor=criar("GESTOR"), operador=criar("OPERADOR");
+        var g=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(gestor.login());
+        var o=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(operador.login());
+        var cat=estoque.criarCadastro(g,false,"Categoria "+UUID.randomUUID());
+        var produto=estoque.criarProduto(g,"T-"+UUID.randomUUID(),"Produto fictício",cat.id(),null,new java.math.BigDecimal("2.50"),2);
+        long id=(Long)produto.get("id");
+        var entrada=br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.ENTRADA;
+        var saida=br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.SAIDA;
+        UUID chave=UUID.randomUUID();
+        var m=estoque.movimentar(o,chave,id,entrada,5,"Teste entrada");
+        assertThat(estoque.movimentar(o,chave,id,entrada,5,"Teste entrada").id()).isEqualTo(m.id());
+        assertThatThrownBy(()->estoque.movimentar(o,chave,id,entrada,6,"Teste entrada")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThatThrownBy(()->estoque.movimentar(o,UUID.randomUUID(),id,saida,6,"Sem saldo")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThatThrownBy(()->estoque.movimentar(o,UUID.randomUUID(),id,entrada,0,"Quantidade inválida")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)){
+            var tarefas=java.util.List.<java.util.concurrent.Callable<Boolean>>of(
+                ()->{try{estoque.movimentar(o,UUID.randomUUID(),id,saida,4,"Concorrência");return true;}catch(org.springframework.web.server.ResponseStatusException e){return false;}},
+                ()->{try{estoque.movimentar(o,UUID.randomUUID(),id,saida,4,"Concorrência");return true;}catch(org.springframework.web.server.ResponseStatusException e){return false;}});
+            var resultados=pool.invokeAll(tarefas);
+            assertThat(java.util.List.of(resultados.get(0).get(),resultados.get(1).get())).containsExactlyInAnyOrder(true,false);
+        }
+        assertThat(banco.queryForObject("SELECT saldo FROM produtos WHERE id=?",Integer.class,id)).isEqualTo(1);
+        try(var n=new Navegador()){
+            n.entrar(operador);
+            assertThat(n.enviar("GET","/api/produtos",null,null,false).statusCode()).isEqualTo(200);
+            assertThat(n.enviar("GET","/api/produtos",null,null,false).body()).doesNotContain("custoUnitario");
+            assertThat(n.enviar("GET","/api/painel",null,null,false).body()).doesNotContain("valorEstoque");
+            assertThat(n.enviar("POST","/api/categorias","{\"nome\":\"Não permitido\"}","application/json",true).statusCode()).isEqualTo(403);
+            String json="{\"operacaoId\":\"%s\",\"produtoId\":%d,\"tipo\":\"AJUSTE_ENTRADA\",\"quantidade\":1,\"justificativa\":\"Teste\"}".formatted(UUID.randomUUID(),id);
+            assertThat(n.enviar("POST","/api/movimentacoes",json,"application/json",true).statusCode()).isEqualTo(403);
+        }
+    }
 }

@@ -5,6 +5,9 @@ spring:
     url: ${ESTOQUE_DB_URL}
     username: ${ESTOQUE_DB_USUARIO}
     password: ${ESTOQUE_DB_SENHA}
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true
   jpa:
     open-in-view: false
     hibernate:
