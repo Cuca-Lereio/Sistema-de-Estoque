@@ -85,4 +85,6 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/produtos)" = 401
       - name: Encerrar ambiente descartável
         if: always()
+        env:
+          ESTOQUE_DB_SENHA: ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: docker compose down -v
