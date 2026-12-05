@@ -1,0 +1,8 @@
+import {useEffect,useId,useState} from 'react';
+
+export default function CampoSenha({nome,valor,alterar,autocomplete='current-password',minLength,maxLength=72,desativado=false}:{nome:string;valor:string;alterar:(v:string)=>void;autocomplete?:string;minLength?:number;maxLength?:number;desativado?:boolean}){
+  const id=useId(),[visivel,V]=useState(false);
+  useEffect(()=>{const ocultar=()=>V(false);window.addEventListener('blur',ocultar);document.addEventListener('visibilitychange',ocultar);return()=>{window.removeEventListener('blur',ocultar);document.removeEventListener('visibilitychange',ocultar)}},[]);
+  useEffect(()=>{if(!valor||desativado)V(false)},[valor,desativado]);
+  return <div className="campo-senha"><label htmlFor={id}>{nome}</label><div className="senha-controle" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))V(false)}}><input id={id} type={visivel?'text':'password'} autoComplete={autocomplete} value={valor} onChange={e=>alterar(e.target.value)} required minLength={minLength} maxLength={maxLength} disabled={desativado} spellCheck={false} autoCapitalize="none"/><button type="button" className="senha-olho" aria-label={visivel?'Ocultar senha':'Mostrar senha'} aria-pressed={visivel} title={visivel?'Ocultar senha':'Mostrar senha'} onClick={()=>V(v=>!v)} disabled={!valor||desativado}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>{visivel&&<path d="m3 3 18 18"/>}</svg></button></div></div>
+}

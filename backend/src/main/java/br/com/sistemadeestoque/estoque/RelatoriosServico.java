@@ -79,15 +79,30 @@ public class RelatoriosServico {
     @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public byte[] exportar(Identidade i,Filtro f){
         autorizar(i);validar(f);
-        var dados=linhas(consulta(f),0,MAX_EXPORTACAO+1);
-        if(dados.size()>MAX_EXPORTACAO)throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+        var dados=dadosExportacao(f);
         var csv=new StringBuilder("\uFEFFID;Data;SKU;Produto;Tipo;Quantidade;Saldo anterior;Saldo posterior;Autor;Justificativa\r\n");
         for(var l:dados){
-            csv.append(l.id()).append(';').append(celula(l.data())).append(';').append(celula(l.sku())).append(';').append(celula(l.produto())).append(';')
-            .append(celula(l.tipo())).append(';').append(l.quantidade()).append(';').append(l.anterior()).append(';').append(l.posterior()).append(';')
+            csv.append(l.id()).append(';').append(celula(dataLocal(l.data()))).append(';').append(celula(l.sku())).append(';').append(celula(l.produto())).append(';')
+            .append(celula(rotuloTipo(l.tipo()))).append(';').append(l.quantidade()).append(';').append(l.anterior()).append(';').append(l.posterior()).append(';')
             .append(celula(l.autor())).append(';').append(celula(l.justificativa())).append("\r\n");
         }
         return csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+    }
+    private List<Linha> dadosExportacao(Filtro f){
+        var dados=linhas(consulta(f),0,MAX_EXPORTACAO+1);
+        if(dados.size()>MAX_EXPORTACAO)throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY);
+        return dados;
+    }
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
+    public byte[] exportarExcel(Identidade i,Filtro f){
+        autorizar(i);validar(f);
+        return PlanilhaMovimentos.gerar(dadosExportacao(f),f);
+    }
+    static String dataLocal(String data){
+        return OffsetDateTime.parse(data).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+    }
+    static String rotuloTipo(String tipo){
+        return switch(tipo){case "ENTRADA"->"Entrada";case "SAIDA"->"Saída";case "AJUSTE_ENTRADA"->"Ajuste de entrada";case "AJUSTE_SAIDA"->"Ajuste de saída";default->tipo;};
     }
     // Neutraliza fórmulas em campos textuais e escapa delimitadores/aspas.
     static String celula(String valor){
