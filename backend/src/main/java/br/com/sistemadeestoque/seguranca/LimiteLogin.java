@@ -46,6 +46,11 @@ public class LimiteLogin extends OncePerRequestFilter {
                 res.setHeader("Retry-After", "300");
                 return;
             }
+            String senha=req.getParameter("password");
+            if(senha==null||senha.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>72){
+                res.setStatus(401);
+                return;
+            }
         }
         cadeia.doFilter(req, res);
     }

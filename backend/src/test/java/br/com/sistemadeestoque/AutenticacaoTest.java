@@ -256,4 +256,39 @@ class AutenticacaoTest {
         }
         assertThatThrownBy(()->banco.update("DELETE FROM auditoria WHERE autor_id=?",admin.id())).isInstanceOf(org.springframework.dao.DataAccessException.class);
     }
+
+    @Test void limitesDeEntradaEProtecaoDeCampos() throws Exception {
+        Conta gestor=criar("GESTOR"), operador=criar("OPERADOR");
+        var g=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(gestor.login());
+        var cat=estoque.criarCadastro(g,false,"Segurança "+UUID.randomUUID());
+        String sku="SEC-"+UUID.randomUUID(), nome="<script>alert('teste')</script>";
+        long id=(Long)estoque.criarProduto(g,sku,nome,cat.id(),null,new java.math.BigDecimal("2.50"),2).get("id");
+        try(var n=new Navegador();var o=new Navegador();var anon=new Navegador()){
+            for(String rota:java.util.List.of("/api/produtos","/api/painel","/api/movimentacoes","/api/admin/auditoria","/api/admin/usuarios"))
+                assertThat(anon.enviar("GET",rota,null,null,false).statusCode()).isEqualTo(401);
+            n.entrar(gestor);o.entrar(operador);
+            assertThat(n.enviar("POST","/api/categorias","{\"nome\":\""+"x".repeat(70000)+"\"}","application/json",true).statusCode()).isEqualTo(413);
+            var chunk=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+porta+"/api/categorias"))
+                .header("Content-Type","application/json").header("X-CSRF-TOKEN",n.csrf)
+                .POST(HttpRequest.BodyPublishers.ofInputStream(()->new java.io.ByteArrayInputStream(("{"+" ".repeat(70000)+"}").getBytes(StandardCharsets.UTF_8)))).build();
+            assertThat(n.cliente.send(chunk,HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(413);
+            assertThat(n.enviar("POST","/api/categorias","nome=teste","application/x-www-form-urlencoded",true).statusCode()).isEqualTo(415);
+            String adulterado="{\"sku\":\""+sku+"\",\"nome\":\"Alterado\",\"categoriaId\":"+cat.id()+",\"custoUnitario\":2.50,\"estoqueMinimo\":2,\"ativo\":true,\"saldo\":999}";
+            assertThat(n.enviar("PUT","/api/produtos/"+id,adulterado,"application/json",true).statusCode()).isEqualTo(400);
+            assertThat(banco.queryForObject("SELECT saldo FROM produtos WHERE id=?",Integer.class,id)).isZero();
+            var pesquisa=o.enviar("GET","/api/produtos?busca="+URLEncoder.encode("' OR 1=1 --",StandardCharsets.UTF_8),null,null,false);
+            assertThat(pesquisa.statusCode()).isEqualTo(200);
+            assertThat(pesquisa.body()).isEqualTo("[]");
+            var produto=o.enviar("GET","/api/produtos?busca="+sku,null,null,false);
+            assertThat(produto.statusCode()).isEqualTo(200);
+            assertThat(produto.body()).contains("script","alert").doesNotContain("custoUnitario","senha_hash");
+            assertThat(produto.headers().firstValue("cache-control").orElse("")).contains("no-store");
+            assertThat(produto.headers().firstValue("content-security-policy").orElse("")).contains("script-src 'self'","frame-ancestors 'none'");
+            assertThat(o.enviar("GET","/api/admin/auditoria",null,null,false).statusCode()).isEqualTo(403);
+            assertThat(n.enviar("GET","/api/produtos?limite=101",null,null,false).statusCode()).isEqualTo(400);
+            anon.renovar();
+            assertThat(anon.login(gestor.login(),"a".repeat(73),true)).isEqualTo(401);
+            assertThat(anon.enviar("POST","/api/autenticacao/login?username=teste","password=teste","application/x-www-form-urlencoded",true).statusCode()).isEqualTo(400);
+        }
+    }
 }

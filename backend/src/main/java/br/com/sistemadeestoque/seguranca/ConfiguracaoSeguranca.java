@@ -42,13 +42,17 @@ public class ConfiguracaoSeguranca {
                 .accessDeniedHandler((req,res,ex) -> res.setStatus(403)))
             .formLogin(login -> login.loginPage("/api/autenticacao/login")
                 .loginProcessingUrl("/api/autenticacao/login")
-                .successHandler((req,res,auth) -> res.setStatus(204))
+                .successHandler((req,res,auth) -> {
+                    req.getSession().setAttribute("estoque.loginEm",System.currentTimeMillis());
+                    res.setStatus(204);
+                })
                 .failureHandler((req,res,ex) -> res.setStatus(ex instanceof org.springframework.security.authentication.AuthenticationServiceException ? 503 : 401)))
             .logout(logout -> logout.logoutUrl("/api/autenticacao/sair")
                 .deleteCookies("JSESSIONID")
                 .logoutSuccessHandler((req,res,auth) -> res.setStatus(204)))
             .sessionManagement(s -> s.sessionFixation(f -> f.changeSessionId()))
             .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")))
+            .addFilterBefore(new LimitesApi(), org.springframework.security.web.csrf.CsrfFilter.class)
             .addFilterBefore(new LimiteLogin(), UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(new VerificarSessao(usuarios), AnonymousAuthenticationFilter.class)
             .build();
