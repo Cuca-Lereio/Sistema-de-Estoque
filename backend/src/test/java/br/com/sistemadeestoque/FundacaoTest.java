@@ -28,6 +28,19 @@ class FundacaoTest {
     }
 
     @Test
+    void aplicacaoSemPrivilegiosDeMigracaoOuEscritaDiretaNaAuditoria() {
+        assertThat(banco.queryForObject("SELECT current_user", String.class)).isEqualTo("estoque_app");
+        assertThat(banco.queryForObject("""
+            SELECT has_schema_privilege('public','CREATE')
+                OR has_database_privilege(current_database(),'CREATE,TEMPORARY')
+                OR pg_has_role('estoque_migracao','MEMBER')
+                OR has_table_privilege('auditoria','INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')
+                OR has_table_privilege('flyway_schema_history','INSERT,UPDATE,DELETE,TRUNCATE')
+                OR has_function_privilege('auditar_alteracao()','EXECUTE')
+            """, Boolean.class)).isFalse();
+    }
+
+    @Test
     void saudePublicaMinima() throws Exception {
         var resposta = consultar("/api/saude");
         assertThat(resposta.statusCode()).isEqualTo(200);

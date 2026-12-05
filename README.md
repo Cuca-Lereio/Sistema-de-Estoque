@@ -4,7 +4,7 @@
 
 Projeto de portfólio para gestão de estoque com foco em integridade, segurança e rastreabilidade.
 
-**Versão 0.7.0 — revisão de segurança em desenvolvimento.** Não é uma versão de produção.
+**Versão 0.7.1 — revisão de segurança em desenvolvimento.** Não é uma versão de produção.
 
 ## Recursos implementados
 
@@ -25,7 +25,9 @@ Java 25 LTS, Spring Boot 4.1.3, Spring Security, JdbcTemplate, PostgreSQL 18, Fl
 
 ## Execução local com Docker
 
-Requer Docker com Compose. Crie um arquivo .env local (ignorado pelo Git) com ESTOQUE_DB_SENHA, ESTOQUE_ADMIN_LOGIN e ESTOQUE_ADMIN_SENHA; opcionalmente ESTOQUE_ADMIN_NOME. Utilize senhas próprias e fortes, nunca publique o arquivo. Consulte [autenticação](docs/autenticacao.md) para requisitos de senha.
+Para um banco novo, crie um arquivo local `.env` ignorado pelo Git. Use senhas fortes e distintas em `ESTOQUE_DB_SENHA` (provisionamento), `ESTOQUE_MIGRACAO_SENHA` (Flyway) e `ESTOQUE_APP_SENHA` (aplicação). Para criar o administrador inicial, defina `ESTOQUE_ADMIN_LOGIN` e `ESTOQUE_ADMIN_SENHA`. O nome pode ser definido em `ESTOQUE_ADMIN_NOME`. Consulte os [requisitos de senha](docs/autenticacao.md).
+
+Para volumes de versões anteriores, siga primeiro o [procedimento de migração e reversão](docs/infraestrutura.md). O provisionamento de papéis ocorre somente na inicialização de um volume vazio.
 
 ```sh
 docker compose up -d --build
@@ -45,6 +47,6 @@ Abra http://127.0.0.1:8080. A interface e a API compartilham origem. O banco nã
 
 ## Limitações
 
-Interface inicial carrega até 1000 registros por catálogo; histórico tem paginação de 50 registros. Ainda faltam paginação completa de cadastros na UI, testes interativos de navegador, troca da própria senha, arquivo de bloqueio npm versionado e auditoria final. O limite de login é local à instância. Docker Compose é para desenvolvimento local; produção requer credenciais segregadas, TLS, menor privilégio, backups e revisão de infraestrutura. Não use dados reais antes dessas verificações.
+Interface inicial carrega até 1000 registros por catálogo; histórico tem paginação de 50 registros. Ainda faltam paginação completa de cadastros na UI, testes interativos de navegador, troca da própria senha e auditoria de produção. O limite de login é local à instância. Docker Compose é para desenvolvimento local; produção requer credenciais segregadas, TLS, menor privilégio, backups e revisão de infraestrutura. Não use dados reais antes dessas verificações.
 
 Licença MIT.
