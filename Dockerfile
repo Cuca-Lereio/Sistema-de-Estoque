@@ -14,7 +14,7 @@ RUN mvn --batch-mode --no-transfer-progress -DskipTests package
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
-COPY --from=compilacao /app/target/sistema-de-estoque-0.4.1.jar /app/sistema.jar
+COPY --from=compilacao /app/target/sistema-de-estoque-0.4.2.jar /app/sistema.jar
 USER 10001:10001
 EXPOSE 8080
 ENTRYPOINT ["java","-jar","/app/sistema.jar"]

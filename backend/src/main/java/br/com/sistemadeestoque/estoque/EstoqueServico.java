@@ -19,7 +19,7 @@ public class EstoqueServico {
     public record Produto(long id,String sku,String nome,long categoriaId,Long fornecedorId,
         BigDecimal custoUnitario,int saldo,int estoqueMinimo,boolean ativo) {}
     public enum Tipo { ENTRADA, SAIDA, AJUSTE_ENTRADA, AJUSTE_SAIDA }
-    public record Movimento(long id,UUID operacaoId,long produtoId,long autorId,Tipo tipo,int quantidade,
+    public record Movimento(long id,UUID operacaoId,long produtoId,long autorId,String autorNome,Tipo tipo,int quantidade,
         int saldoAnterior,int saldoPosterior,String justificativa,java.time.OffsetDateTime criadoEm) {}
 
     private void falha(HttpStatus status) { throw new ResponseStatusException(status); }
@@ -96,8 +96,14 @@ public class EstoqueServico {
             sku.strip().toUpperCase(Locale.ROOT),nome(nome,150),categoria,fornecedor,custo,minimo,ativo,id);
         return publico(lerProduto(id,false),true);
     }
+    public static final class SaldoInsuficiente extends ResponseStatusException {
+        private final int saldo;
+        public SaldoInsuficiente(int saldo) { super(HttpStatus.CONFLICT); this.saldo=saldo; }
+        public int saldo() { return saldo; }
+    }
+    private static final String CONSULTA_MOVIMENTO = "SELECT m.*,u.nome AS autor_nome FROM movimentacoes m JOIN usuarios u ON u.id=m.autor_id";
     private Movimento mapaMov(java.sql.ResultSet r) throws java.sql.SQLException {
-        return new Movimento(r.getLong("id"),r.getObject("operacao_id",UUID.class),r.getLong("produto_id"),r.getLong("autor_id"),
+        return new Movimento(r.getLong("id"),r.getObject("operacao_id",UUID.class),r.getLong("produto_id"),r.getLong("autor_id"),r.getString("autor_nome"),
             Tipo.valueOf(r.getString("tipo")),r.getInt("quantidade"),r.getInt("saldo_anterior"),r.getInt("saldo_posterior"),
             r.getString("justificativa"),r.getObject("criado_em",java.time.OffsetDateTime.class));
     }
@@ -109,7 +115,7 @@ public class EstoqueServico {
         String motivo=nome(justificativa,500);
         // Bloqueio por chave de idempotência, antes do bloqueio da linha do produto.
         banco.query("SELECT pg_advisory_xact_lock(hashtextextended(?,0))",r->null,operacao.toString());
-        var existente=banco.query("SELECT * FROM movimentacoes WHERE operacao_id=?",(r,n)->mapaMov(r),operacao);
+        var existente=banco.query(CONSULTA_MOVIMENTO+" WHERE m.operacao_id=?",(r,n)->mapaMov(r),operacao);
         if(!existente.isEmpty()){
             var m=existente.getFirst();
             if(m.autorId()!=i.id() || m.produtoId()!=produto || m.tipo()!=tipo || m.quantidade()!=quantidade || !m.justificativa().equals(motivo)) falha(HttpStatus.CONFLICT);
@@ -118,14 +124,16 @@ public class EstoqueServico {
         Produto p=lerProduto(produto,true);
         if(!p.ativo()) falha(HttpStatus.CONFLICT);
         long novo=(long)p.saldo()+((tipo==Tipo.ENTRADA||tipo==Tipo.AJUSTE_ENTRADA)?quantidade:-quantidade);
-        if(novo<0 || novo>1000000000) falha(HttpStatus.CONFLICT);
+        if(novo<0) throw new SaldoInsuficiente(p.saldo());
+        if(novo>1000000000) falha(HttpStatus.CONFLICT);
         banco.update("UPDATE produtos SET saldo=? WHERE id=?",(int)novo,produto);
-        return banco.queryForObject("INSERT INTO movimentacoes(operacao_id,produto_id,autor_id,tipo,quantidade,saldo_anterior,saldo_posterior,justificativa) VALUES (?,?,?,?,?,?,?,?) RETURNING *",
-            (r,n)->mapaMov(r),operacao,produto,i.id(),tipo.name(),quantidade,p.saldo(),(int)novo,motivo);
+        Long movimentoId=banco.queryForObject("INSERT INTO movimentacoes(operacao_id,produto_id,autor_id,tipo,quantidade,saldo_anterior,saldo_posterior,justificativa) VALUES (?,?,?,?,?,?,?,?) RETURNING id",
+            Long.class,operacao,produto,i.id(),tipo.name(),quantidade,p.saldo(),(int)novo,motivo);
+        return banco.queryForObject(CONSULTA_MOVIMENTO+" WHERE m.id=?",(r,n)->mapaMov(r),movimentoId);
     }
     public List<Movimento> movimentos(Identidade i,long antes,int limite) {
         verificar(i,false);pagina(antes,limite);
-        return banco.query("SELECT * FROM movimentacoes WHERE (?=0 OR id<?) ORDER BY id DESC LIMIT ?",(r,n)->mapaMov(r),antes,antes,limite);
+        return banco.query(CONSULTA_MOVIMENTO+" WHERE (?=0 OR m.id<?) ORDER BY m.id DESC LIMIT ?",(r,n)->mapaMov(r),antes,antes,limite);
     }
     public Map<String,Object> painel(Identidade i) {
         verificar(i,false);

@@ -158,6 +158,17 @@ class AutenticacaoTest {
             assertThat(n.enviar("GET","/api/produtos",null,null,false).statusCode()).isEqualTo(200);
             assertThat(n.enviar("GET","/api/produtos",null,null,false).body()).doesNotContain("custoUnitario");
             assertThat(n.enviar("GET","/api/painel",null,null,false).body()).doesNotContain("valorEstoque");
+            var hist=n.enviar("GET","/api/movimentacoes",null,null,false);
+            assertThat(hist.statusCode()).isEqualTo(200);
+            assertThat(hist.body()).contains("autorNome","Conta fictícia de teste").doesNotContain("senha_hash");
+            String excesso="{\"operacaoId\":\"%s\",\"produtoId\":%d,\"tipo\":\"SAIDA\",\"quantidade\":10,\"justificativa\":\"Teste\"}".formatted(UUID.randomUUID(),id);
+            var rejeicao=n.enviar("POST","/api/movimentacoes",excesso,"application/json",true);
+            assertThat(rejeicao.statusCode()).isEqualTo(409);
+            assertThat(rejeicao.body()).contains("SALDO_INSUFICIENTE").containsPattern("\"saldoDisponivel\"\\s*:\\s*1");
+            assertThat(banco.queryForObject("SELECT saldo FROM produtos WHERE id=?",Integer.class,id)).isEqualTo(1);
+            assertThat(n.enviar("GET","/api/admin/usuarios",null,null,false).statusCode()).isEqualTo(403);
+            assertThat(n.enviar("POST","/api/fornecedores","{\"nome\":\"Negado\"}","application/json",true).statusCode()).isEqualTo(403);
+            assertThat(n.enviar("POST","/api/produtos","{}","application/json",true).statusCode()).isEqualTo(403);
             assertThat(n.enviar("POST","/api/categorias","{\"nome\":\"Não permitido\"}","application/json",true).statusCode()).isEqualTo(403);
             String json="{\"operacaoId\":\"%s\",\"produtoId\":%d,\"tipo\":\"AJUSTE_ENTRADA\",\"quantidade\":1,\"justificativa\":\"Teste\"}".formatted(UUID.randomUUID(),id);
             assertThat(n.enviar("POST","/api/movimentacoes",json,"application/json",true).statusCode()).isEqualTo(403);

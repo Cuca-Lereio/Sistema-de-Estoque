@@ -1,10 +1,20 @@
 export class ErroApi extends Error {
-  constructor(public status: number) {
-    super(({400:'Dados inválidos. Confira os campos.',401:'Sessão expirada ou credenciais inválidas.',403:'Acesso não permitido ou proteção de sessão.',404:'Registro não encontrado.',409:'Conflito: registro duplicado, saldo insuficiente ou estado inválido.',429:'Muitas tentativas. Tente novamente mais tarde.'} as Record<number,string>)[status] ?? 'Não foi possível concluir a solicitação.');
+  constructor(public status: number, detalhe?:string) {
+    super(detalhe ?? ({400:'Dados inválidos. Confira os campos.',401:'Sessão expirada ou credenciais inválidas.',403:'Acesso não permitido ou proteção de sessão.',404:'Registro não encontrado.',409:'Conflito: registro duplicado, saldo insuficiente ou estado inválido.',429:'Muitas tentativas. Tente novamente mais tarde.'} as Record<number,string>)[status] ?? 'Não foi possível concluir a solicitação.');
   }
 }
 async function resposta<T>(r: Response): Promise<T> {
-  if (!r.ok) throw new ErroApi(r.status);
+  if (!r.ok) {
+    let detalhe: string|undefined;
+    if(r.status===409){
+      const corpo=await r.json().catch(()=>null);
+      if(corpo?.codigo==='SALDO_INSUFICIENTE' && Number.isSafeInteger(corpo.saldoDisponivel) && corpo.saldoDisponivel>=0){
+        const saldo=corpo.saldoDisponivel;
+        detalhe='Estoque insuficiente. Saldo disponível: '+saldo.toLocaleString('pt-BR')+(saldo===1?' unidade.':' unidades.');
+      }
+    }
+    throw new ErroApi(r.status,detalhe);
+  }
   if (r.status===204 || r.headers.get('content-length')==='0') return undefined as T;
   const texto=await r.text();
   return texto ? JSON.parse(texto) as T : undefined as T;
