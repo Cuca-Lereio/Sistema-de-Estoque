@@ -1,0 +1,34 @@
+export class ErroApi extends Error {
+  constructor(public status: number) {
+    super(({400:'Dados inválidos. Confira os campos.',401:'Sessão expirada ou credenciais inválidas.',403:'Acesso não permitido ou proteção de sessão.',404:'Registro não encontrado.',409:'Conflito: registro duplicado, saldo insuficiente ou estado inválido.',429:'Muitas tentativas. Tente novamente mais tarde.'} as Record<number,string>)[status] ?? 'Não foi possível concluir a solicitação.');
+  }
+}
+async function resposta<T>(r: Response): Promise<T> {
+  if (!r.ok) throw new ErroApi(r.status);
+  if (r.status===204 || r.headers.get('content-length')==='0') return undefined as T;
+  const texto=await r.text();
+  return texto ? JSON.parse(texto) as T : undefined as T;
+}
+export async function api<T>(rota: string, metodo='GET', dados?: unknown): Promise<T> {
+  const headers: Record<string,string> = {'Accept':'application/json'};
+  if (metodo!=='GET') {
+    const csrf=await resposta<{token:string;cabecalho:string}>(await fetch('/api/autenticacao/csrf',{credentials:'same-origin',cache:'no-store'}));
+    headers[csrf.cabecalho]=csrf.token;
+  }
+  let body: BodyInit|undefined;
+  if(dados instanceof URLSearchParams){body=dados;headers['Content-Type']='application/x-www-form-urlencoded';}
+  else if(dados!==undefined){body=JSON.stringify(dados);headers['Content-Type']='application/json';}
+  const r=await fetch('/api'+rota,{method:metodo,headers,body,credentials:'same-origin',cache:'no-store'});
+  return resposta<T>(r);
+}
+export function mensagem(e:unknown){return e instanceof ErroApi?e.message:'Falha de comunicação com o servidor. Verifique a conexão.';}
+export async function carregarPaginas<T extends {id:number}>(rota:string):Promise<T[]>{
+  const todos:T[]=[];let depois=0;
+  for(let pagina=0;pagina<10;pagina++){
+    const lote=await api<T[]>(rota+'?depoisDe='+depois+'&limite=100');
+    todos.push(...lote);
+    if(lote.length<100)return todos;
+    depois=lote[lote.length-1].id;
+  }
+  throw new Error('Limite de registros da interface inicial atingido.');
+}

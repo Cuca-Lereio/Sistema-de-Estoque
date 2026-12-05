@@ -39,3 +39,50 @@ jobs:
       - name: Compilar e testar com PostgreSQL
         working-directory: backend
         run: mvn --batch-mode --no-transfer-progress verify
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Instalar dependências e gerar arquivo de bloqueio
+        working-directory: frontend
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Verificar TypeScript e compilar React
+        working-directory: frontend
+        run: npm run build
+      - name: Auditar dependências npm
+        working-directory: frontend
+        run: npm audit --audit-level=high
+      - uses: actions/upload-artifact@v4
+        with:
+          name: interface-compilada
+          path: |
+            frontend/dist/
+            frontend/package-lock.json
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Compilar e iniciar aplicação integrada
+        env:
+          ESTOQUE_DB_SENHA: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          docker compose up -d --build
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8080/api/saude; then break; fi
+            sleep 3
+          done
+          curl --fail --silent http://127.0.0.1:8080/api/saude
+          curl --fail --silent http://127.0.0.1:8080/ | grep 'Sistema de Estoque'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/produtos)" = 401
+      - name: Encerrar ambiente descartável
+        if: always()
+        run: docker compose down -v

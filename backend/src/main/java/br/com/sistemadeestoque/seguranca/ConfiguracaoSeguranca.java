@@ -26,7 +26,8 @@ public class ConfiguracaoSeguranca {
         return http
             .authenticationProvider(provider)
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/saude", "/api/autenticacao/csrf").permitAll()
+                .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/api/saude", "/api/autenticacao/csrf").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/autenticacao/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/autenticacao/eu").authenticated()
                 .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
@@ -46,7 +47,7 @@ public class ConfiguracaoSeguranca {
                 .deleteCookies("JSESSIONID")
                 .logoutSuccessHandler((req,res,auth) -> res.setStatus(204)))
             .sessionManagement(s -> s.sessionFixation(f -> f.changeSessionId()))
-            .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
+            .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")))
             .addFilterBefore(new LimiteLogin(), UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(new VerificarSessao(usuarios), AnonymousAuthenticationFilter.class)
             .build();

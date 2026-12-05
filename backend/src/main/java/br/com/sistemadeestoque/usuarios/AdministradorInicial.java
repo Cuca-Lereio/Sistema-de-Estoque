@@ -19,8 +19,8 @@ public class AdministradorInicial implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         String login = ambiente.getProperty("ESTOQUE_ADMIN_LOGIN");
         String senha = ambiente.getProperty("ESTOQUE_ADMIN_SENHA");
-        if (login == null && senha == null) return;
-        if (login == null || senha == null) {
+        if ((login == null || login.isBlank()) && (senha == null || senha.isEmpty())) return;
+        if (login == null || login.isBlank() || senha == null || senha.isEmpty()) {
             throw new IllegalStateException("Provisionamento inicial incompleto");
         }
         usuarios.inicializarAdministrador(login,
