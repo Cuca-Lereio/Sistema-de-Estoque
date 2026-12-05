@@ -56,3 +56,7 @@ Antes de disponibilizar para terceiros: revisar GitHub (CodeQL, Dependabot, prot
 ## Revisão 0.5.0 — relatórios
 
 Relatórios e CSV restritos no servidor a administrador e gestor, autorização revalidada no serviço, parâmetros SQL, período e paginação limitados, exportação limitada sem truncamento silencioso e neutralização de fórmulas em campos textuais. Testes de integração incluídos. Ainda não é auditoria final.
+
+## Revisão 0.6.0 — auditoria
+
+Auditoria administrativa transacional, autor obtido da sessão, campos permitidos e acesso exclusivo de administrador. Proteção contra alteração/remoção por SQL comum; não protege de proprietário do banco. Consultas parametrizadas e paginadas. Ver docs/auditoria.md para escopo e limitações. Auditoria final ainda pendente.

@@ -51,7 +51,7 @@ final class PlanilhaMovimentos {
             int[] larguras={10,24,20,36,24,15,18,18,28,64};
             for(int i=0;i<larguras.length;i++)b.append("<col min=\"").append(i+1).append("\" max=\"").append(i+1).append("\" width=\"").append(larguras[i]).append("\" customWidth=\"1\"/>");
             b.append("</cols><sheetData><row r=\"1\" ht=\"30\" customHeight=\"1\">");txt(b,"A1",2,"SISTEMA DE ESTOQUE | Relatório de movimentações");b.append("</row><row r=\"2\">");
-            txt(b,"A2",0,"Período: "+f.inicio().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))+" a "+f.fim().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))+" | "+linhas.size()+" registros | Horário de Brasília");
+            txt(b,"A2",0,"Período: "+f.inicio().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))+" a "+f.fim().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))+" | "+linhas.size()+(linhas.size()==1?" registro":" registros")+" | Horário de Brasília");
             b.append("</row><row r=\"3\">");txt(b,"A3",0,"Produto: "+(f.produto()==null?"Todos":"ID "+f.produto())+" | Tipo: "+(f.tipo()==null?"Todos":RelatoriosServico.rotuloTipo(f.tipo().name())));b.append("</row><row r=\"4\" ht=\"24\" customHeight=\"1\">");
             String[] titulos={"ID","Data e hora","SKU","Produto","Tipo","Quantidade","Saldo anterior","Saldo posterior","Autor","Justificativa"};
             for(int i=0;i<titulos.length;i++)txt(b,Character.toString('A'+i)+"4",1,titulos[i]);

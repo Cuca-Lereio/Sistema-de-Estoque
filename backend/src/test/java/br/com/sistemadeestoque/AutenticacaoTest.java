@@ -213,12 +213,47 @@ class AutenticacaoTest {
             }
             assertThat(partes).containsKeys("[Content_Types].xml","xl/workbook.xml","xl/styles.xml","xl/worksheets/sheet1.xml");
             var folha=partes.get("xl/worksheets/sheet1.xml");
-            assertThat(folha).contains("autoFilter","inlineStr","=FORMULA","=1+1","1 registros","Saída").doesNotContain("<f>","<f ","Recebimento","senha_hash");
+            assertThat(folha).contains("autoFilter","inlineStr","=FORMULA","=1+1","1 registro","Saída").doesNotContain("<f>","<f ","Recebimento","senha_hash");
             var parser=javax.xml.parsers.DocumentBuilderFactory.newInstance();
             parser.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
             for(var parte:partes.values())parser.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(parte.getBytes(StandardCharsets.UTF_8)));
             assertThat(a.enviar("GET","/api/relatorios?inicio=2000-01-01&fim="+hoje,null,null,false).statusCode()).isEqualTo(400);
             assertThat(a.enviar("GET","/api/relatorios"+q+"&limite=101",null,null,false).statusCode()).isEqualTo(400);
         }
+    }
+
+    @Test void auditoriaAdministrativaTransacional() throws Exception {
+        Conta admin=criar("ADMINISTRADOR"),gestor=criar("GESTOR"),operador=criar("OPERADOR");
+        var a=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(admin.login());
+        var g=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(gestor.login());
+        String login="audit."+UUID.randomUUID().toString().substring(0,12), senha=UUID.randomUUID().toString();
+        var alvo=usuarios.criar(a,login,"Alvo auditoria",senha,br.com.sistemadeestoque.usuarios.Perfil.OPERADOR);
+        usuarios.alterar(a,alvo.id(),br.com.sistemadeestoque.usuarios.Perfil.GESTOR,true);
+        String nova=UUID.randomUUID().toString();usuarios.redefinirSenha(a,alvo.id(),nova);
+        var cat=estoque.criarCadastro(g,false,"Auditoria "+UUID.randomUUID());
+        estoque.alterarCadastro(g,false,cat.id(),"Categoria alterada "+UUID.randomUUID(),true);
+        long prod=(Long)estoque.criarProduto(g,"A-"+UUID.randomUUID(),"Produto auditado",cat.id(),null,new java.math.BigDecimal("2.50"),2).get("id");
+        var tipo=br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.AJUSTE_ENTRADA;UUID chave=UUID.randomUUID();
+        var mov=estoque.movimentar(g,chave,prod,tipo,2,"Ajuste teste");
+        estoque.movimentar(g,chave,prod,tipo,2,"Ajuste teste");
+        assertThat(banco.queryForObject("SELECT count(*) FROM auditoria WHERE entidade='MOVIMENTACAO' AND entidade_id=?",Long.class,mov.id())).isEqualTo(1L);
+        assertThat(banco.queryForObject("SELECT count(*) FROM auditoria WHERE entidade='PRODUTO' AND entidade_id=?",Long.class,prod)).isEqualTo(1L);
+        assertThatThrownBy(()->estoque.movimentar(g,UUID.randomUUID(),prod,br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.AJUSTE_SAIDA,3,"Falha")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThat(banco.queryForObject("SELECT count(*) FROM auditoria WHERE entidade='MOVIMENTACAO' AND autor_id=?",Long.class,gestor.id())).isEqualTo(1L);
+        try(var nav=new Navegador();var ng=new Navegador();var no=new Navegador();var anon=new Navegador()){
+            assertThat(anon.enviar("GET","/api/admin/auditoria",null,null,false).statusCode()).isEqualTo(401);
+            nav.entrar(admin);ng.entrar(gestor);no.entrar(operador);
+            assertThat(ng.enviar("GET","/api/admin/auditoria",null,null,false).statusCode()).isEqualTo(403);
+            assertThat(no.enviar("GET","/api/admin/auditoria",null,null,false).statusCode()).isEqualTo(403);
+            var eventos=nav.enviar("GET","/api/admin/auditoria?autor="+admin.login()+"&entidade=USUARIO",null,null,false);
+            assertThat(eventos.statusCode()).isEqualTo(200);
+            assertThat(eventos.body()).contains("CRIAR","ALTERAR","REDEFINIR_SENHA",login,admin.login(),"OPERADOR","GESTOR").doesNotContain(senha,nova,"senha_hash","versao_sessao");
+            var pagina=nav.enviar("GET","/api/admin/auditoria?autor="+admin.login()+"&limite=1",null,null,false);
+            assertThat(pagina.statusCode()).isEqualTo(200);
+            assertThat(pagina.body()).containsPattern("\"proximo\"\\s*:\\s*[1-9]");
+            assertThat(nav.enviar("GET","/api/admin/auditoria?limite=101",null,null,false).statusCode()).isEqualTo(400);
+            assertThat(nav.enviar("DELETE","/api/admin/auditoria/1",null,null,true).statusCode()).isIn(403,404,405);
+        }
+        assertThatThrownBy(()->banco.update("DELETE FROM auditoria WHERE autor_id=?",admin.id())).isInstanceOf(org.springframework.dao.DataAccessException.class);
     }
 }
