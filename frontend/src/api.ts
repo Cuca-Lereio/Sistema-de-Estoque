@@ -42,3 +42,12 @@ export async function carregarPaginas<T extends {id:number}>(rota:string):Promis
   }
   throw new Error('Limite de registros da interface inicial atingido.');
 }
+
+export async function baixarCsv(rota:string):Promise<void>{
+  const r=await fetch('/api'+rota,{credentials:'same-origin',cache:'no-store',headers:{Accept:'text/csv'}});
+  if(!r.ok)throw new ErroApi(r.status);
+  const url=URL.createObjectURL(await r.blob());
+  const a=document.createElement('a');a.href=url;a.download='movimentacoes.csv';
+  document.body.append(a);a.click();a.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
