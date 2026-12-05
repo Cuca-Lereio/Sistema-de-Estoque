@@ -15,3 +15,25 @@ buildNumber.properties
 .project
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
+
+# Ambiente e segredos
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.log
+secrets/
+backups/
+*.dump
+*.sql.gz
+# Interface e IDE
+node_modules/
+dist/
+coverage/
+.vscode/
+.idea/
+*.iml
+.DS_Store
