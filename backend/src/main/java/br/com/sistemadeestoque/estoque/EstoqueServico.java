@@ -1,6 +1,7 @@
 package br.com.sistemadeestoque.estoque;
 
 import br.com.sistemadeestoque.seguranca.Identidade;
+import br.com.sistemadeestoque.auditoria.ContextoAuditoria;
 import br.com.sistemadeestoque.usuarios.UsuariosServico;
 import java.math.BigDecimal;
 import java.util.*;
@@ -31,6 +32,7 @@ public class EstoqueServico {
         // Compatível com o bloqueio exclusivo das alterações administrativas.
         banco.execute("SELECT pg_advisory_xact_lock_shared(582019)");
         verificar(i,exigeGestor);
+        ContextoAuditoria.definir(banco,i);
     }
     private String nome(String valor,int max) {
         if(valor==null || valor.isBlank() || valor.length()>max) falha(HttpStatus.BAD_REQUEST);

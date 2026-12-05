@@ -1,6 +1,7 @@
 package br.com.sistemadeestoque.usuarios;
 
 import br.com.sistemadeestoque.seguranca.Identidade;
+import br.com.sistemadeestoque.auditoria.ContextoAuditoria;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -106,6 +107,7 @@ public class UsuariosServico implements UserDetailsService {
     public Usuario criar(Identidade administrador, String login, String nome, String senha, Perfil perfil) {
         bloquearAdministracao();
         exigirAdministrador(administrador);
+        ContextoAuditoria.definir(banco,administrador);
         return inserir(login, nome, senha, perfil);
     }
 
@@ -123,6 +125,7 @@ public class UsuariosServico implements UserDetailsService {
     public void alterar(Identidade administrador, long id, Perfil perfil, boolean ativo) {
         bloquearAdministracao();
         exigirAdministrador(administrador);
+        ContextoAuditoria.definir(banco,administrador);
         if (id == administrador.id()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Não é permitido alterar o próprio acesso");
         }
@@ -136,6 +139,7 @@ public class UsuariosServico implements UserDetailsService {
     public void redefinirSenha(Identidade administrador, long id, String senha) {
         bloquearAdministracao();
         exigirAdministrador(administrador);
+        ContextoAuditoria.definir(banco,administrador);
         if (id == administrador.id()) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         if (id <= 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         int linhas = banco.update("UPDATE usuarios SET senha_hash=?,versao_sessao=versao_sessao+1 WHERE id=?",

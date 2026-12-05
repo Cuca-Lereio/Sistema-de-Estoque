@@ -13,3 +13,7 @@ Consultas parametrizadas e autorização revalidada após bloqueio compartilhado
 ## Revisão 0.5.1
 
 CSV conserva o formato simples e usa datas DD/MM/AAAA HH:mm:ss e nomes de tipos em português. A opção Excel (.xlsx) utiliza o mesmo filtro, autorização e limite, com cabeçalhos formatados, larguras definidas, linhas alternadas, data numérica, quantidade numérica, filtros e congelamento de cabeçalho. Texto é gravado como inlineStr (não fórmulas), sem macros nem links externos. Pacote OOXML criado com ZIP da biblioteca padrão. Testes de estrutura, conteúdo e permissões; abertura no Excel ainda requer teste manual. A planilha exporta movimentações, não os outros blocos. Seletor de datas com dia/mês/ano separados, atalhos de período e validação; gráfico utiliza largura disponível e espaçamento de rótulos.
+
+## Revisão 0.6.0
+
+Gráfico prioriza rótulos dos períodos com movimentação respeitando distância mínima. Consulta de valores por mouse, teclado ou clique; agrupamento diário até 60 dias, semanal até 180 e mensal acima disso. A tabela diária permanece integral. Singular/plural corrigido no Excel.

@@ -4,7 +4,7 @@
 
 Projeto de portfólio para gestão de estoque com foco em integridade, segurança e rastreabilidade.
 
-**Versão 0.5.1 — relatórios em desenvolvimento.** Não é uma versão de produção.
+**Versão 0.6.0 — auditoria administrativa em desenvolvimento.** Não é uma versão de produção.
 
 ## Recursos implementados
 
@@ -13,6 +13,7 @@ Projeto de portfólio para gestão de estoque com foco em integridade, seguranç
 - Entradas, saídas, ajustes justificados e histórico de movimentações.
 - Indicadores de estoque e valor ao custo atual (restrito a gestores e administradores).
 - Relatórios de movimentações, filtros, gráfico diário, posição atual por categoria e estoque crítico, exportação CSV e Excel restrita a administradores e gestores.
+- Auditoria administrativa persistente, restrita a administradores, com filtros e detalhes das alterações.
 - Interface React em português, responsiva, integrada à API.
 - Migrações Flyway, consultas parametrizadas e operações transacionais PostgreSQL.
 - Testes automatizados e compilação no GitHub Actions.
@@ -39,9 +40,10 @@ Abra http://127.0.0.1:8080. A interface e a API compartilham origem. O banco nã
 - [Operações de estoque](docs/estoque.md)
 - [Padrões de interface](docs/interface.md)
 - [Relatórios](docs/relatorios.md)
+- [Auditoria administrativa](docs/auditoria.md)
 
 ## Limitações
 
-Interface inicial carrega até 1000 registros por catálogo; histórico tem paginação de 50 registros. Ainda faltam paginação completa de cadastros na UI, testes interativos de navegador, auditoria administrativa persistente, troca da própria senha, limites de requisição mais abrangentes, arquivo de bloqueio npm versionado e auditoria final. O limite de login é local à instância. Docker Compose é para desenvolvimento local; produção requer credenciais segregadas, TLS, menor privilégio, backups e revisão de infraestrutura. Não use dados reais antes dessas verificações.
+Interface inicial carrega até 1000 registros por catálogo; histórico tem paginação de 50 registros. Ainda faltam paginação completa de cadastros na UI, testes interativos de navegador, troca da própria senha, limites de requisição mais abrangentes, arquivo de bloqueio npm versionado e auditoria final. O limite de login é local à instância. Docker Compose é para desenvolvimento local; produção requer credenciais segregadas, TLS, menor privilégio, backups e revisão de infraestrutura. Não use dados reais antes dessas verificações.
 
 Licença MIT.
