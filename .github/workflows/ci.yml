@@ -1,0 +1,41 @@
+name: Integração contínua
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_DB: estoque_teste
+          POSTGRES_USER: estoque_ci
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U estoque_ci -d estoque_teste"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      ESTOQUE_DB_URL: jdbc:postgresql://127.0.0.1:5432/estoque_teste
+      ESTOQUE_DB_USUARIO: estoque_ci
+      ESTOQUE_DB_SENHA: ci-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Compilar e testar com PostgreSQL
+        working-directory: backend
+        run: mvn --batch-mode --no-transfer-progress verify
