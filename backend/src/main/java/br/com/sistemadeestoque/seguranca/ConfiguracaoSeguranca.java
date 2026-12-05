@@ -1,27 +1,51 @@
 package br.com.sistemadeestoque.seguranca;
 
+import br.com.sistemadeestoque.usuarios.UsuariosServico;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
 @Configuration
 public class ConfiguracaoSeguranca {
     @Bean
-    UserDetailsService usuarios() {
-        // Nenhuma conta padrão. O serviço de autenticação persistente será introduzido depois.
-        return new InMemoryUserDetailsManager();
+    PasswordEncoder encoder() {
+        return new BCryptPasswordEncoder(12);
     }
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http) throws Exception {
-        // CSRF permanece habilitado. Nenhuma rota de negócio é liberada nesta fase.
-        return http.authorizeHttpRequests(auth -> auth
-                .requestMatchers(HttpMethod.GET, "/api/saude").permitAll()
+    SecurityFilterChain filtros(HttpSecurity http, UsuariosServico usuarios, PasswordEncoder encoder) throws Exception {
+        var provider = new DaoAuthenticationProvider(usuarios);
+        provider.setPasswordEncoder(encoder);
+        return http
+            .authenticationProvider(provider)
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET, "/api/saude", "/api/autenticacao/csrf").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/autenticacao/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/autenticacao/eu").authenticated()
+                .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
                 .anyRequest().denyAll())
+            .requestCache(cache -> cache.disable())
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint((req,res,ex) -> res.setStatus(401))
+                .accessDeniedHandler((req,res,ex) -> res.setStatus(403)))
+            .formLogin(login -> login.loginPage("/api/autenticacao/login")
+                .loginProcessingUrl("/api/autenticacao/login")
+                .successHandler((req,res,auth) -> res.setStatus(204))
+                .failureHandler((req,res,ex) -> res.setStatus(401)))
+            .logout(logout -> logout.logoutUrl("/api/autenticacao/sair")
+                .deleteCookies("JSESSIONID")
+                .logoutSuccessHandler((req,res,auth) -> res.setStatus(204)))
+            .sessionManagement(s -> s.sessionFixation(f -> f.changeSessionId()))
+            .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'; base-uri 'none'")))
+            .addFilterBefore(new LimiteLogin(), UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(new VerificarSessao(usuarios), AnonymousAuthenticationFilter.class)
             .build();
     }
 }
