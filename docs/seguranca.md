@@ -31,6 +31,17 @@ Referência: checklist de 14 falhas fornecido para o projeto. Esta matriz é de 
 
 A presença desses controles não comprova ausência de falhas. Testes de estoque, auditoria administrativa persistente, interface, varredura de histórico, testes sob carga e infraestrutura estão pendentes. O limite de login reinicia com a instância e não é distribuído.
 
+## Evidência adicional na versão 0.4.0
+
+- EstoqueServico.java: autorização de mutações, filtragem de custos, parâmetros SQL, bloqueios PostgreSQL, idempotência e saldo transacional.
+- EstoqueController.java: validação de DTOs, quantidades positivas, limites de campos e custos.
+- AutenticacaoTest.java: teste de saídas concorrentes, reenvio, saldo insuficiente, quantidade zero e permissões.
+- frontend/src/main.tsx: renderização React de texto, sem dangerouslySetInnerHTML; frontend/src/api.ts: chamadas de mesma origem, CSRF, sem armazenamento de credenciais no navegador.
+- compose.yml: banco sem porta publicada, interface limitada a loopback; credenciais via ambiente.
+- ConfiguracaoSeguranca.java: CSP para recursos locais, proibição de objetos e frames.
+
+Build, auditoria npm e smoke test Docker configurados no CI. Verificar resultados no GitHub Actions; não há teste de navegador automatizado nesta fase. A exposição de segredos no histórico ainda exige varredura independente. JDBC substitui JPA no código de persistência atual.
+
 ## Prioridade futura
 
 1. Autenticação, autorização, separação de campos e segredos.
