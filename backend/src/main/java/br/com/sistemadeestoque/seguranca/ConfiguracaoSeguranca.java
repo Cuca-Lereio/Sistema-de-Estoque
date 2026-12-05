@@ -30,6 +30,9 @@ public class ConfiguracaoSeguranca {
                 .requestMatchers(HttpMethod.POST, "/api/autenticacao/login").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/autenticacao/eu").authenticated()
                 .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
+                .requestMatchers(HttpMethod.GET, "/api/produtos", "/api/categorias", "/api/fornecedores", "/api/movimentacoes", "/api/painel").authenticated()
+                .requestMatchers(HttpMethod.POST, "/api/movimentacoes").hasAnyRole("ADMINISTRADOR","GESTOR","OPERADOR")
+                .requestMatchers("/api/produtos/**", "/api/categorias/**", "/api/fornecedores/**").hasAnyRole("ADMINISTRADOR","GESTOR")
                 .anyRequest().denyAll())
             .requestCache(cache -> cache.disable())
             .exceptionHandling(e -> e
