@@ -4,7 +4,7 @@
 
 Projeto de portfólio para gestão de estoque com foco em integridade, segurança e rastreabilidade.
 
-**Versão 0.5.0 — relatórios em desenvolvimento.** Não é uma versão de produção.
+**Versão 0.5.1 — relatórios em desenvolvimento.** Não é uma versão de produção.
 
 ## Recursos implementados
 
@@ -12,7 +12,7 @@ Projeto de portfólio para gestão de estoque com foco em integridade, seguranç
 - Categorias, fornecedores, produtos, saldo e estoque mínimo.
 - Entradas, saídas, ajustes justificados e histórico de movimentações.
 - Indicadores de estoque e valor ao custo atual (restrito a gestores e administradores).
-- Relatórios de movimentações, filtros, gráfico diário, posição atual por categoria e estoque crítico, exportação CSV restrita a administradores e gestores.
+- Relatórios de movimentações, filtros, gráfico diário, posição atual por categoria e estoque crítico, exportação CSV e Excel restrita a administradores e gestores.
 - Interface React em português, responsiva, integrada à API.
 - Migrações Flyway, consultas parametrizadas e operações transacionais PostgreSQL.
 - Testes automatizados e compilação no GitHub Actions.

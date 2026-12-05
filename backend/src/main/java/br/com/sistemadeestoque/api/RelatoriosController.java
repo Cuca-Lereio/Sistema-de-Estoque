@@ -34,4 +34,16 @@ public class RelatoriosController {
           .cacheControl(CacheControl.noStore())
           .body(relatorios.exportar(i,new RelatoriosServico.Filtro(inicio,fim,produtoId,tipo)));
     }
+
+    @GetMapping("/movimentacoes.xlsx")
+    public ResponseEntity<byte[]> exportarExcel(@AuthenticationPrincipal Identidade i,
+        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate inicio,
+        @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate fim,
+        @RequestParam(required=false) Long produtoId,
+        @RequestParam(required=false) EstoqueServico.Tipo tipo){
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+          .header(HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=movimentacoes.xlsx")
+          .cacheControl(CacheControl.noStore())
+          .body(relatorios.exportarExcel(i,new RelatoriosServico.Filtro(inicio,fim,produtoId,tipo)));
+    }
 }

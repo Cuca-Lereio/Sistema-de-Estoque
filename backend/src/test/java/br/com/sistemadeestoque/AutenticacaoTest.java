@@ -199,7 +199,24 @@ class AutenticacaoTest {
             var csv=a.enviar("GET","/api/relatorios/movimentacoes.csv"+q,null,null,false);
             assertThat(csv.statusCode()).isEqualTo(200);
             assertThat(csv.headers().firstValue("content-type").orElse("")).contains("text/csv");
-            assertThat(csv.body()).contains("'=FORMULA","'=1+1").doesNotContain("senha_hash");
+            assertThat(csv.body()).contains("'=FORMULA","'=1+1","Saída","Entrada").doesNotContain("senha_hash");
+            assertThat(o.enviar("GET","/api/relatorios/movimentacoes.xlsx"+q,null,null,false).statusCode()).isEqualTo(403);
+            assertThat(anon.enviar("GET","/api/relatorios/movimentacoes.xlsx"+q,null,null,false).statusCode()).isEqualTo(401);
+            var requisicao=HttpRequest.newBuilder(URI.create("http://127.0.0.1:"+porta+"/api/relatorios/movimentacoes.xlsx"+q+"&tipo=SAIDA")).GET().build();
+            var xlsx=a.cliente.send(requisicao,HttpResponse.BodyHandlers.ofByteArray());
+            assertThat(xlsx.statusCode()).isEqualTo(200);
+            assertThat(xlsx.headers().firstValue("content-type").orElse("")).contains("spreadsheetml.sheet");
+            var partes=new java.util.HashMap<String,String>();
+            try(var zip=new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(xlsx.body()),StandardCharsets.UTF_8)){
+                java.util.zip.ZipEntry parte;
+                while((parte=zip.getNextEntry())!=null)partes.put(parte.getName(),new String(zip.readAllBytes(),StandardCharsets.UTF_8));
+            }
+            assertThat(partes).containsKeys("[Content_Types].xml","xl/workbook.xml","xl/styles.xml","xl/worksheets/sheet1.xml");
+            var folha=partes.get("xl/worksheets/sheet1.xml");
+            assertThat(folha).contains("autoFilter","inlineStr","=FORMULA","=1+1","1 registros","Saída").doesNotContain("<f>","<f ","Recebimento","senha_hash");
+            var parser=javax.xml.parsers.DocumentBuilderFactory.newInstance();
+            parser.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
+            for(var parte:partes.values())parser.newDocumentBuilder().parse(new java.io.ByteArrayInputStream(parte.getBytes(StandardCharsets.UTF_8)));
             assertThat(a.enviar("GET","/api/relatorios?inicio=2000-01-01&fim="+hoje,null,null,false).statusCode()).isEqualTo(400);
             assertThat(a.enviar("GET","/api/relatorios"+q+"&limite=101",null,null,false).statusCode()).isEqualTo(400);
         }

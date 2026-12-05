@@ -1,6 +1,6 @@
 export class ErroApi extends Error {
   constructor(public status: number, detalhe?:string) {
-    super(detalhe ?? ({400:'Dados inválidos. Confira os campos.',401:'Sessão expirada ou credenciais inválidas.',403:'Acesso não permitido ou proteção de sessão.',404:'Registro não encontrado.',409:'Conflito: registro duplicado, saldo insuficiente ou estado inválido.',429:'Muitas tentativas. Tente novamente mais tarde.'} as Record<number,string>)[status] ?? 'Não foi possível concluir a solicitação.');
+    super(detalhe ?? ({400:'Dados inválidos. Confira os campos.',401:'Sua sessão expirou. Entre novamente.',403:'Acesso não permitido ou proteção de sessão.',404:'Registro não encontrado.',409:'Conflito: registro duplicado, saldo insuficiente ou estado inválido.',429:'Muitas tentativas de acesso. Tente novamente mais tarde.',500:'O servidor encontrou um erro. Tente novamente.',502:'Não foi possível conectar ao servidor.',503:'Serviço temporariamente indisponível.',504:'O servidor demorou para responder.'} as Record<number,string>)[status] ?? 'Não foi possível concluir a solicitação.');
   }
 }
 async function resposta<T>(r: Response): Promise<T> {
@@ -43,11 +43,11 @@ export async function carregarPaginas<T extends {id:number}>(rota:string):Promis
   throw new Error('Limite de registros da interface inicial atingido.');
 }
 
-export async function baixarCsv(rota:string):Promise<void>{
-  const r=await fetch('/api'+rota,{credentials:'same-origin',cache:'no-store',headers:{Accept:'text/csv'}});
+export async function baixarArquivo(rota:string,nome:string):Promise<void>{
+  const r=await fetch('/api'+rota,{credentials:'same-origin',cache:'no-store',headers:{Accept:nome.endsWith('.xlsx')?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':'text/csv'}});
   if(!r.ok)throw new ErroApi(r.status);
   const url=URL.createObjectURL(await r.blob());
-  const a=document.createElement('a');a.href=url;a.download='movimentacoes.csv';
+  const a=document.createElement('a');a.href=url;a.download=nome;
   document.body.append(a);a.click();a.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
