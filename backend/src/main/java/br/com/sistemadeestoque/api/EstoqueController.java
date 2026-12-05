@@ -38,5 +38,9 @@ public class EstoqueController {
     @GetMapping("/movimentacoes") public List<EstoqueServico.Movimento> movimentos(@AuthenticationPrincipal Identidade i,@RequestParam(defaultValue="0") long antesDe,@RequestParam(defaultValue="50") int limite){return estoque.movimentos(i,antesDe,limite);}
     @PostMapping("/movimentacoes") @ResponseStatus(HttpStatus.CREATED) public EstoqueServico.Movimento movimento(@AuthenticationPrincipal Identidade i,@Valid @RequestBody Movimento d){return estoque.movimentar(i,d.operacaoId(),d.produtoId(),d.tipo(),d.quantidade(),d.justificativa());}
     @GetMapping("/painel") public Map<String,Object> painel(@AuthenticationPrincipal Identidade i){return estoque.painel(i);}
+    @ExceptionHandler(EstoqueServico.SaldoInsuficiente.class) @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String,Object> saldoInsuficiente(EstoqueServico.SaldoInsuficiente e){
+        return Map.of("codigo","SALDO_INSUFICIENTE","saldoDisponivel",e.saldo());
+    }
     @ExceptionHandler(DataIntegrityViolationException.class) @ResponseStatus(HttpStatus.CONFLICT) public void conflito(){}
 }

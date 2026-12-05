@@ -1,8 +1,10 @@
 # Sistema de Controle de Estoque
 
+<img src="frontend/public/assets/marca-estoque.svg" width="64" alt="Marca do Sistema de Estoque">
+
 Projeto de portfólio para gestão de estoque com foco em integridade, segurança e rastreabilidade.
 
-**Versão 0.4.1 — interface inicial em desenvolvimento.** Não é uma versão de produção.
+**Versão 0.4.2 — interface inicial em desenvolvimento.** Não é uma versão de produção.
 
 ## Recursos implementados
 
@@ -34,6 +36,7 @@ Abra http://127.0.0.1:8080. A interface e a API compartilham origem. O banco nã
 - [Matriz de segurança](docs/seguranca.md)
 - [Autenticação e administração](docs/autenticacao.md)
 - [Operações de estoque](docs/estoque.md)
+- [Padrões de interface](docs/interface.md)
 
 ## Limitações
 

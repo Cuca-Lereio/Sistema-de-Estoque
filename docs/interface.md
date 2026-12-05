@@ -9,3 +9,7 @@
 - Verificar os fluxos no navegador, inclusive teclado, foco, telas pequenas e erros de rede.
 
 A revisão 0.4.1 implementa notificações temporárias, fechamento manual de erros, mensagens específicas, proteção de envio concorrente e redução de substituição visual de listas durante atualização. Modais ainda não foram introduzidos. Não se trata de auditoria completa de acessibilidade.
+
+## Revisão 0.4.2
+
+Marca vetorial local reutilizada no login, barra lateral e favicon. Destaque para estoque baixo, tipos de movimentação diferenciados por cor e texto, campo de justificativa multilinha e seletor mais largo. Histórico passa a exibir o nome atual do autor, sem senha ou dados de autenticação. Erro de saldo insuficiente usa o saldo verificado na transação pelo servidor; outras falhas continuam genéricas quando necessário. Confirmações temporárias e erros fecháveis preservados. Não há mudança de esquema.
