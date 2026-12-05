@@ -20,7 +20,7 @@ public class RelatoriosServico {
     private static final int MAX_EXPORTACAO=10000;
     public RelatoriosServico(JdbcTemplate banco,UsuariosServico usuarios){this.banco=banco;this.usuarios=usuarios;}
     public record Filtro(LocalDate inicio,LocalDate fim,Long produto,EstoqueServico.Tipo tipo){}
-    public record Dia(LocalDate dia,long entradas,long saidas){}
+    public record Dia(LocalDate dia,long entradas,long saidas,long registros){}
     public record Linha(long id,String data,String sku,String produto,String tipo,int quantidade,int anterior,int posterior,String autor,String justificativa){}
     public record Categoria(String nome,long produtos,long unidades,String valor){}
     public record Critico(long id,String sku,String nome,int saldo,int minimo){}
@@ -55,16 +55,16 @@ public class RelatoriosServico {
         return banco.query("SELECT m.id,m.criado_em,p.sku,p.nome AS produto,m.tipo,m.quantidade,m.saldo_anterior,m.saldo_posterior,u.nome AS autor,m.justificativa FROM movimentacoes m JOIN produtos p ON p.id=m.produto_id JOIN usuarios u ON u.id=m.autor_id"+c.onde()+cursor+" ORDER BY m.id DESC LIMIT ?",
           (r,n)->new Linha(r.getLong("id"),r.getObject("criado_em",OffsetDateTime.class).atZoneSameInstant(ZONA).toOffsetDateTime().toString(),r.getString("sku"),r.getString("produto"),r.getString("tipo"),r.getInt("quantidade"),r.getInt("saldo_anterior"),r.getInt("saldo_posterior"),r.getString("autor"),r.getString("justificativa")),args.toArray());
     }
-    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public Relatorio consultar(Identidade i,Filtro f,long antes,int limite){
         autorizar(i);validar(f);
         if(antes<0 || limite<1 || limite>100)throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         var c=consulta(f);
-        var dias=banco.query("SELECT (m.criado_em AT TIME ZONE 'America/Fortaleza')::date AS dia,coalesce(sum(m.quantidade) FILTER(WHERE m.tipo IN ('ENTRADA','AJUSTE_ENTRADA')),0) AS entradas,coalesce(sum(m.quantidade) FILTER(WHERE m.tipo IN ('SAIDA','AJUSTE_SAIDA')),0) AS saidas FROM movimentacoes m"+c.onde()+" GROUP BY 1 ORDER BY 1",
-          (r,n)->new Dia(r.getObject("dia",LocalDate.class),r.getLong("entradas"),r.getLong("saidas")),c.args().toArray());
+        var dias=banco.query("SELECT (m.criado_em AT TIME ZONE 'America/Fortaleza')::date AS dia,coalesce(sum(m.quantidade) FILTER(WHERE m.tipo IN ('ENTRADA','AJUSTE_ENTRADA')),0) AS entradas,coalesce(sum(m.quantidade) FILTER(WHERE m.tipo IN ('SAIDA','AJUSTE_SAIDA')),0) AS saidas,count(*) AS registros FROM movimentacoes m"+c.onde()+" GROUP BY 1 ORDER BY 1",
+          (r,n)->new Dia(r.getObject("dia",LocalDate.class),r.getLong("entradas"),r.getLong("saidas"),r.getLong("registros")),c.args().toArray());
         Map<LocalDate,Dia> mapa=new HashMap<>();dias.forEach(d->mapa.put(d.dia(),d));
-        var serie=f.inicio().datesUntil(f.fim().plusDays(1)).map(d->mapa.getOrDefault(d,new Dia(d,0,0))).toList();
-        long total=banco.queryForObject("SELECT count(*) FROM movimentacoes m"+c.onde(),Long.class,c.args().toArray());
+        var serie=f.inicio().datesUntil(f.fim().plusDays(1)).map(d->mapa.getOrDefault(d,new Dia(d,0,0,0))).toList();
+        long total=serie.stream().mapToLong(Dia::registros).sum();
         var movimentos=linhas(c,antes,limite+1);
         Long proximo=movimentos.size()>limite?movimentos.get(limite-1).id():null;
         var categorias=banco.query("SELECT c.nome,count(*) AS produtos,sum(p.saldo) AS unidades,sum(p.saldo*p.custo_unitario) AS valor FROM produtos p JOIN categorias c ON c.id=p.categoria_id WHERE p.ativo GROUP BY c.id,c.nome ORDER BY valor DESC,c.id LIMIT 100",
@@ -76,7 +76,7 @@ public class RelatoriosServico {
         return new Relatorio(FUSO,serie,serie.stream().mapToLong(Dia::entradas).sum(),serie.stream().mapToLong(Dia::saidas).sum(),total,
             List.copyOf(movimentos.subList(0,Math.min(limite,movimentos.size()))),proximo,categorias,totalCategorias,criticos,totalCriticos);
     }
-    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    @Transactional(isolation=org.springframework.transaction.annotation.Isolation.READ_COMMITTED)
     public byte[] exportar(Identidade i,Filtro f){
         autorizar(i);validar(f);
         var dados=linhas(consulta(f),0,MAX_EXPORTACAO+1);
