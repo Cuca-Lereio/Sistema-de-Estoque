@@ -6,6 +6,12 @@ export class ErroApi extends Error {
 async function resposta<T>(r: Response): Promise<T> {
   if (!r.ok) {
     let detalhe: string|undefined;
+    if (r.status === 429) {
+      const segundos = Number(r.headers.get('Retry-After'));
+      if (Number.isSafeInteger(segundos) && segundos > 0) {
+        detalhe = `Muitas tentativas de acesso. Tente novamente em ${segundos} ${segundos === 1 ? 'segundo' : 'segundos'}.`;
+      }
+    }
     if(r.status===409){
       const corpo=await r.json().catch(()=>null);
       if(corpo?.codigo==='SALDO_INSUFICIENTE' && Number.isSafeInteger(corpo.saldoDisponivel) && corpo.saldoDisponivel>=0){

@@ -3,6 +3,9 @@ package br.com.sistemadeestoque.seguranca;
 import br.com.sistemadeestoque.usuarios.UsuariosServico;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.authentication.AuthenticationServiceException;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -13,6 +16,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
 @Configuration
+@EnableScheduling
 public class ConfiguracaoSeguranca {
     @Bean
     PasswordEncoder encoder() {
@@ -20,11 +24,25 @@ public class ConfiguracaoSeguranca {
     }
 
     @Bean
-    SecurityFilterChain filtros(HttpSecurity http, UsuariosServico usuarios, PasswordEncoder encoder) throws Exception {
-        var provider = new DaoAuthenticationProvider(usuarios);
+    PoliticaLogin politicaLogin(EventosLogin eventos) {
+        return new PoliticaLogin(eventos);
+    }
+
+    @Bean
+    DaoAuthenticationProvider provedorLogin(UsuariosServico usuarios, PasswordEncoder encoder) {
+        var provider = new DaoAuthenticationProvider(login -> {
+            var conta = usuarios.loadUserByUsername(login);
+            // O provedor também verifica um hash fictício no caminho de usuário ausente.
+            if (!conta.isEnabled()) throw new UsernameNotFoundException("Credenciais inválidas");
+            return conta;
+        });
         provider.setPasswordEncoder(encoder);
+        return provider;
+    }
+
+    @Bean
+    SecurityFilterChain filtros(HttpSecurity http, UsuariosServico usuarios, PoliticaLogin politica) throws Exception {
         return http
-            .authenticationProvider(provider)
             .authorizeHttpRequests(auth -> auth
                 .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ERROR).permitAll()
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/api/saude", "/api/autenticacao/csrf").permitAll()
@@ -44,16 +62,22 @@ public class ConfiguracaoSeguranca {
                 .loginProcessingUrl("/api/autenticacao/login")
                 .successHandler((req,res,auth) -> {
                     req.getSession().setAttribute("estoque.loginEm",System.currentTimeMillis());
+                    LimiteLogin.resultado(req, PoliticaLogin.Resultado.SUCESSO);
                     res.setStatus(204);
                 })
-                .failureHandler((req,res,ex) -> res.setStatus(ex instanceof org.springframework.security.authentication.AuthenticationServiceException ? 503 : 401)))
+                .failureHandler((req,res,ex) -> {
+                    boolean indisponivel = ex instanceof AuthenticationServiceException;
+                    LimiteLogin.resultado(req, indisponivel ? PoliticaLogin.Resultado.INDETERMINADO
+                        : PoliticaLogin.Resultado.CREDENCIAL_RECUSADA);
+                    res.setStatus(indisponivel ? 503 : 401);
+                }))
             .logout(logout -> logout.logoutUrl("/api/autenticacao/sair")
                 .deleteCookies("JSESSIONID")
                 .logoutSuccessHandler((req,res,auth) -> res.setStatus(204)))
             .sessionManagement(s -> s.sessionFixation(f -> f.changeSessionId()))
             .headers(h -> h.contentSecurityPolicy(c -> c.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")))
             .addFilterBefore(new LimitesApi(), org.springframework.security.web.csrf.CsrfFilter.class)
-            .addFilterBefore(new LimiteLogin(), UsernamePasswordAuthenticationFilter.class)
+            .addFilterBefore(new LimiteLogin(politica), UsernamePasswordAuthenticationFilter.class)
             .addFilterAfter(new VerificarSessao(usuarios), AnonymousAuthenticationFilter.class)
             .build();
     }

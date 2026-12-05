@@ -16,13 +16,17 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import static org.mockito.Mockito.*;
 import static org.assertj.core.api.Assertions.*;
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@DirtiesContext(classMode=DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class AutenticacaoTest {
     @Value("${local.server.port}") int porta;
     @Autowired JdbcTemplate banco;
-    @Autowired PasswordEncoder encoder;
+    @MockitoSpyBean PasswordEncoder encoder;
     record Conta(long id, String login, String senha) {}
 
     Conta criar(String perfil) {
@@ -51,8 +55,11 @@ class AutenticacaoTest {
             csrf=m.group(1);
         }
         int login(String usuario,String senha,boolean token) throws Exception {
+            return respostaLogin(usuario, senha, token).statusCode();
+        }
+        HttpResponse<String> respostaLogin(String usuario,String senha,boolean token) throws Exception {
             String form="username="+URLEncoder.encode(usuario,StandardCharsets.UTF_8)+"&password="+URLEncoder.encode(senha,StandardCharsets.UTF_8);
-            return enviar("POST","/api/autenticacao/login",form,"application/x-www-form-urlencoded",token).statusCode();
+            return enviar("POST","/api/autenticacao/login",form,"application/x-www-form-urlencoded",token);
         }
         void entrar(Conta c) throws Exception {
             renovar();
@@ -122,8 +129,51 @@ class AutenticacaoTest {
         String login="teste."+UUID.randomUUID().toString().substring(0,12);
         try(var nav=new Navegador()){
             nav.renovar();
-            for(int i=0;i<10;i++) assertThat(nav.login(login,UUID.randomUUID().toString(),true)).isEqualTo(401);
+            for(int i=0;i<5;i++) assertThat(nav.login(login,UUID.randomUUID().toString(),true)).isEqualTo(401);
             assertThat(nav.login(login,UUID.randomUUID().toString(),true)).isEqualTo(429);
+        }
+    }
+
+    @Test void bloqueioDeNovoLoginPreservaSessaoAdministrativaJaAutorizada() throws Exception {
+        Conta admin = criar("ADMINISTRADOR");
+        try (var sessao = new Navegador(); var visitante = new Navegador()) {
+            sessao.entrar(admin);
+            visitante.renovar();
+            for (int i=0; i<4; i++) assertThat(visitante.login(admin.login(), "invalida", true)).isEqualTo(401);
+            assertThat(visitante.login(admin.login(), admin.senha(), true)).isEqualTo(429);
+            assertThat(sessao.enviar("GET", "/api/admin/usuarios", null, null, false).statusCode()).isEqualTo(200);
+            assertThat(visitante.enviar("GET", "/api/admin/usuarios", null, null, false).statusCode()).isEqualTo(401);
+        }
+    }
+
+    @Test void recusasEquivalentesParaAdministradorInativoEInexistente() throws Exception {
+        Conta admin = criar("ADMINISTRADOR"), inativa = criar("OPERADOR");
+        banco.update("UPDATE usuarios SET ativo=false WHERE id=?", inativa.id());
+        String ausente = "ausente." + UUID.randomUUID();
+        try (var nav = new Navegador()) {
+            nav.renovar();
+            for (String login : new String[]{admin.login(), inativa.login(), ausente}) {
+                String senha = login.equals(inativa.login()) ? inativa.senha() : UUID.randomUUID().toString();
+                for (int i=0; i<5; i++) {
+                    clearInvocations(encoder);
+                    var resposta = nav.respostaLogin(login, senha, true);
+                    verify(encoder).matches(any(), anyString());
+                    assertThat(resposta.statusCode()).isEqualTo(401);
+                    assertThat(resposta.body()).isEmpty();
+                    assertThat(resposta.headers().firstValue("Retry-After")).isEmpty();
+                    assertThat(resposta.headers().firstValue("Location")).isEmpty();
+                    assertThat(resposta.headers().firstValue("Set-Cookie")).isEmpty();
+                }
+                clearInvocations(encoder);
+                var bloqueada = nav.respostaLogin(login.toUpperCase(java.util.Locale.ROOT), senha, true);
+                verify(encoder, never()).matches(any(), anyString());
+                assertThat(bloqueada.statusCode()).isEqualTo(429);
+                assertThat(bloqueada.body()).isEmpty();
+                assertThat(Integer.parseInt(bloqueada.headers().firstValue("Retry-After").orElseThrow()))
+                    .isBetween(299,300);
+                assertThat(bloqueada.headers().firstValue("Location")).isEmpty();
+                assertThat(bloqueada.headers().firstValue("Set-Cookie")).isEmpty();
+            }
         }
     }
 
