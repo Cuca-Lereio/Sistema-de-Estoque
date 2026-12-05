@@ -52,3 +52,7 @@ Build, auditoria npm e smoke test Docker configurados no CI. Verificar resultado
 ## Verificação externa
 
 Antes de disponibilizar para terceiros: revisar GitHub (CodeQL, Dependabot, proteção de segredos, regras de branch e permissões de Actions), firewall, TLS, exposição de portas, privilégios do banco, backup/restauração e configuração de segredos. Não realizar testes em produção sem autorização.
+
+## Revisão 0.5.0 — relatórios
+
+Relatórios e CSV restritos no servidor a administrador e gestor, autorização revalidada no serviço, parâmetros SQL, período e paginação limitados, exportação limitada sem truncamento silencioso e neutralização de fórmulas em campos textuais. Testes de integração incluídos. Ainda não é auditoria final.

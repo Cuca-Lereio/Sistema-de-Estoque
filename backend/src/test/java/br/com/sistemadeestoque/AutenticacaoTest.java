@@ -174,4 +174,34 @@ class AutenticacaoTest {
             assertThat(n.enviar("POST","/api/movimentacoes",json,"application/json",true).statusCode()).isEqualTo(403);
         }
     }
+
+    @Test void relatoriosFiltradosEExportacaoSegura() throws Exception {
+        Conta gestor=criar("GESTOR"), operador=criar("OPERADOR");
+        var g=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(gestor.login());
+        var cat=estoque.criarCadastro(g,false,"Relatório "+UUID.randomUUID());
+        var prod=estoque.criarProduto(g,"R-"+UUID.randomUUID(),"=FORMULA",cat.id(),null,new java.math.BigDecimal("120.00"),5);
+        long id=(Long)prod.get("id");
+        estoque.movimentar(g,UUID.randomUUID(),id,br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.ENTRADA,20,"Recebimento");
+        estoque.movimentar(g,UUID.randomUUID(),id,br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.SAIDA,16,"  =1+1");
+        String hoje=java.time.LocalDate.now(java.time.ZoneId.of("America/Fortaleza")).toString();
+        String q="?inicio="+hoje+"&fim="+hoje+"&produtoId="+id;
+        try(var a=new Navegador();var o=new Navegador();var anon=new Navegador()){
+            assertThat(anon.enviar("GET","/api/relatorios"+q,null,null,false).statusCode()).isEqualTo(401);
+            a.entrar(gestor);o.entrar(operador);
+            assertThat(o.enviar("GET","/api/relatorios"+q,null,null,false).statusCode()).isEqualTo(403);
+            assertThat(o.enviar("GET","/api/relatorios/movimentacoes.csv"+q,null,null,false).statusCode()).isEqualTo(403);
+            var r=a.enviar("GET","/api/relatorios"+q,null,null,false);
+            assertThat(r.statusCode()).isEqualTo(200);
+            assertThat(r.body()).containsPattern("\"entradas\"\\s*:\\s*20").containsPattern("\"saidas\"\\s*:\\s*16").containsPattern("\"registros\"\\s*:\\s*2").contains("480.00","=FORMULA").doesNotContain("senha_hash");
+            var filtro=a.enviar("GET","/api/relatorios"+q+"&tipo=SAIDA",null,null,false);
+            assertThat(filtro.statusCode()).isEqualTo(200);
+            assertThat(filtro.body()).containsPattern("\"entradas\"\\s*:\\s*0").containsPattern("\"registros\"\\s*:\\s*1");
+            var csv=a.enviar("GET","/api/relatorios/movimentacoes.csv"+q,null,null,false);
+            assertThat(csv.statusCode()).isEqualTo(200);
+            assertThat(csv.headers().firstValue("content-type").orElse("")).contains("text/csv");
+            assertThat(csv.body()).contains("'=FORMULA","'=1+1").doesNotContain("senha_hash");
+            assertThat(a.enviar("GET","/api/relatorios?inicio=2000-01-01&fim="+hoje,null,null,false).statusCode()).isEqualTo(400);
+            assertThat(a.enviar("GET","/api/relatorios"+q+"&limite=101",null,null,false).statusCode()).isEqualTo(400);
+        }
+    }
 }
