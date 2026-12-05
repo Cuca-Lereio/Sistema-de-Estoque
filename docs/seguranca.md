@@ -19,9 +19,17 @@ Referência: checklist de 14 falhas fornecido para o projeto. Esta matriz é de 
 | 13 | Segredos no Git | Sim | .gitignore, varredura de todo histórico, rotacionar qualquer segredo real vazado. |
 | 14 | Banco inseguro/SQL injection | Sim | PostgreSQL privado, consultas parametrizadas, privilégios mínimos; sem Supabase/Firebase/buckets/uploads. |
 
-## Evidência inicial
+## Evidência na versão 0.2.0
 
-A configuração de segurança nega todas as rotas exceto GET /api/saude, sem login padrão. A migração impõe restrições de saldo, quantidade, custo, perfil e referências. Os testes de integração verificam a saúde, o bloqueio de rotas e algumas restrições do PostgreSQL. Autenticação, autorização granular, integridade transacional e interface ainda não existem e não podem ser avaliadas.
+- ConfiguracaoSeguranca.java: rotas administrativas limitadas a administrador, demais rotas negadas por padrão, CSRF ativo.
+- UsuariosServico.java: consultas parametrizadas, hash BCrypt, verificação de papel e versão de sessão, bloqueio de alteração do próprio acesso, ausência de campos de senha nas respostas.
+- LimiteLogin.java: limite por IP e conta em memória, por instância; não persistente.
+- VerificarSessao.java: rejeição de sessão quando a conta é modificada ou desativada.
+- V1__estrutura_inicial.sql e V2__versao_sessao.sql: restrições de dados e versão de sessão.
+- AutenticacaoTest.java: casos de login/CSRF, logout, autorização, revogação, criação, redefinição de senha e limite por conta.
+- FundacaoTest.java: saúde, bloqueio padrão e restrições PostgreSQL.
+
+A presença desses controles não comprova ausência de falhas. Testes de estoque, auditoria administrativa persistente, interface, varredura de histórico, testes sob carga e infraestrutura estão pendentes. O limite de login reinicia com a instância e não é distribuído.
 
 ## Prioridade futura
 

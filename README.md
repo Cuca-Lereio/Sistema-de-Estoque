@@ -2,7 +2,7 @@
 
 Projeto de portfólio para gestão de estoque, com foco em integridade dos dados, segurança e rastreabilidade.
 
-**Estado atual: 0.1.0 — fundação em desenvolvimento.** Ainda não há interface, autenticação de usuários nem operações de estoque disponíveis. Não é uma versão de produção.
+**Estado atual: 0.2.0 — autenticação e administração em desenvolvimento.** Ainda não há interface nem operações de estoque disponíveis. Não é uma versão de produção.
 
 ## Tecnologias
 
@@ -16,10 +16,11 @@ Projeto de portfólio para gestão de estoque, com foco em integridade dos dados
 
 - [Arquitetura e requisitos](docs/arquitetura.md)
 - [Matriz de segurança](docs/seguranca.md)
+- [Autenticação e administração](docs/autenticacao.md)
 
 ## Estado da implementação
 
-A fundação contém uma API que nega acesso por padrão, um endpoint mínimo de verificação de funcionamento, migração inicial do banco e testes de integração. O banco não deve ser exposto à internet. Credenciais são fornecidas pelo ambiente, não pelo código.
+A API oferece saúde, autenticação por sessão e gerenciamento administrativo de usuários; outras rotas são negadas por padrão. A fundação possui migrações e testes de integração. O banco não deve ser exposto à internet. Credenciais são fornecidas pelo ambiente, não pelo código.
 
 ## Execução de desenvolvimento
 
@@ -32,6 +33,6 @@ mvn verify
 mvn spring-boot:run
 ```
 
-A aplicação escuta em 127.0.0.1:8080 por padrão. A rota GET /api/saude devolve somente o estado básico da aplicação. Os testes exigem banco descartável; não os execute em banco de produção. O GitHub Actions usa um PostgreSQL temporário.
+Para criar o primeiro administrador, siga [o guia de autenticação](docs/autenticacao.md). A aplicação escuta em 127.0.0.1:8080 por padrão. A rota GET /api/saude devolve somente o estado básico da aplicação. Os testes exigem banco descartável; não os execute em banco de produção. O GitHub Actions usa um PostgreSQL temporário.
 
 Licença MIT. Dados reais e segredos não devem ser publicados.
