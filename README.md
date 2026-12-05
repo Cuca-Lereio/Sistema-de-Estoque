@@ -2,7 +2,7 @@
 
 Projeto de portfólio para gestão de estoque com foco em integridade, segurança e rastreabilidade.
 
-**Versão 0.4.0 — interface inicial em desenvolvimento.** Não é uma versão de produção.
+**Versão 0.4.1 — interface inicial em desenvolvimento.** Não é uma versão de produção.
 
 ## Recursos implementados
 

@@ -1,0 +1,11 @@
+# Padrões de interface
+
+- Confirmações breves e específicas, com fechamento manual e automático após quatro segundos, sem deslocar formulários.
+- Erros permanecem visíveis até fechar ou iniciar nova operação; não ocultar falhas automaticamente.
+- Ações de gravação com indicador de progresso, bloqueio contra reenvio simultâneo e navegação durante envio.
+- Preservar os formulários e os dados já carregados durante atualizações de listas; não limpar campos em caso de falha, exceto quando houver motivo de segurança.
+- Evitar instruções redundantes e textos decorativos que não ajudem a tarefa.
+- Para futuros modais: botão X destacado no canto superior externo, ícone centralizado, conteúdo com rolagem e ações fixas no rodapé; confirmação integrada ao sistema, não alertas nativos.
+- Verificar os fluxos no navegador, inclusive teclado, foco, telas pequenas e erros de rede.
+
+A revisão 0.4.1 implementa notificações temporárias, fechamento manual de erros, mensagens específicas, proteção de envio concorrente e redução de substituição visual de listas durante atualização. Modais ainda não foram introduzidos. Não se trata de auditoria completa de acessibilidade.
