@@ -25,7 +25,9 @@ Capturas reais da interface em execução, feitas em um laboratório local com d
 | --- | --- |
 | [![Relatório com filtros, gráficos e exportações](docs/imagens/capturas/relatorios-v071.png)](docs/imagens/capturas/relatorios-v071.png) | [![Lista de registros e detalhe antes e depois](docs/imagens/capturas/auditoria-v071.png)](docs/imagens/capturas/auditoria-v071.png) |
 
-Os [conceitos da reformulação](docs/imagens/portfolio/) são imagens geradas por IA usadas como referência de composição e identidade visual.
+### Referências visuais do projeto
+
+Os [conceitos de interface](docs/imagens/portfolio/) orientaram a composição e a identidade visual da reformulação.
 
 ## Funcionalidades
 
