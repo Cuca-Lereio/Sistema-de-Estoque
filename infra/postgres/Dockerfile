@@ -18,13 +18,25 @@ COPY --from=compilacao /out/gosu /usr/local/bin/gosu
 RUN gosu nobody true
 COPY --chmod=755 10-papeis.sh /docker-entrypoint-initdb.d/10-papeis.sh
 
-# Distribui somente o sistema de arquivos corrigido, inclusive quando a imagem é exportada.
-FROM scratch
-COPY --from=preparado / /
+# A montagem mínima é uma variante de investigação.
+FROM preparado AS recorte
+RUN apt-get update && apt-get -y --no-install-recommends install python3
+COPY montar-runtime.py /tmp/montar-runtime.py
+RUN python3 /tmp/montar-runtime.py
+
+FROM scratch AS contrato
 ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/18/bin \
     LANG=en_US.utf8 PG_MAJOR=18 PGDATA=/var/lib/postgresql/18/docker
-VOLUME /var/lib/postgresql
 EXPOSE 5432
 STOPSIGNAL SIGINT
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["postgres"]
+
+FROM contrato AS candidato-minimo
+COPY --from=recorte /runtime/ /
+ENV PATH=/usr/lib/postgresql/18/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+VOLUME /var/lib/postgresql
+
+FROM contrato AS distribuicao
+COPY --from=preparado / /
+VOLUME /var/lib/postgresql
