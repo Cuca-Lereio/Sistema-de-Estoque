@@ -4,8 +4,15 @@ RUN git init && git fetch --depth=1 https://github.com/tianon/gosu.git 29b939aa5
     && go get golang.org/x/sys@v0.44.0 && go mod verify && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gosu .
 
 FROM postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328 AS preparado
+# Mantém os utilitários de provisionamento requeridos pelos pacotes PGDG.
+# GnuPG completo, o gerenciador systemd e o provedor LLVM de JIT ficam fora do runtime.
 RUN apt-get update && apt-get -y upgrade --no-install-recommends \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge '3.5.10-1~deb13u1' \
+    && apt-get -y --purge --no-install-recommends install \
+        systemd-standalone-sysusers systemd-standalone-tmpfiles systemd- libsystemd-shared- \
+        gnupg- gnupg-l10n- gpg- gpg-agent- gpgconf- gpgsm- dirmngr- pinentry-curses- \
+        postgresql-18-jit- libllvm19- libgnutls30t64- \
+    && apt-get check \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=compilacao /out/gosu /usr/local/bin/gosu
 RUN gosu nobody true
