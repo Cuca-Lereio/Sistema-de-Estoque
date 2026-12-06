@@ -9,6 +9,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -316,8 +319,12 @@ class AutenticacaoTest {
         var identidade=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(admin.login());
         var antiga=estoque.criarCadastro(identidade,false,"Categoria histórica "+UUID.randomUUID());
         var nova=estoque.criarCadastro(identidade,false,"Categoria atual "+UUID.randomUUID());
+        var apenasInativos=estoque.criarCadastro(identidade,false,"Categoria com produto inativo "+UUID.randomUUID());
         String sku="CAT-"+UUID.randomUUID();
         var preco=new java.math.BigDecimal("3.00");
+        String skuInativo="CAT-"+UUID.randomUUID();
+        long inativo=(Long)estoque.criarProduto(identidade,skuInativo,"Produto inativo",apenasInativos.id(),null,preco,1).get("id");
+        estoque.alterarProduto(identidade,inativo,skuInativo,"Produto inativo",apenasInativos.id(),null,preco,1,false);
         long produto=(Long)estoque.criarProduto(identidade,sku,"Produto fictício",antiga.id(),null,preco,1).get("id");
         estoque.movimentar(identidade,UUID.randomUUID(),produto,br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.ENTRADA,4,"Teste");
         String rota="/api/categorias/"+antiga.id();
@@ -331,11 +338,73 @@ class AutenticacaoTest {
             var vinculoHistorico=nav.enviar("DELETE",rota,null,null,true);
             assertThat(vinculoHistorico.statusCode()).isEqualTo(409);
             assertThat(vinculoHistorico.body()).contains("CATEGORIA_VINCULADA");
+            var vinculoInativo=nav.enviar("DELETE","/api/categorias/"+apenasInativos.id(),null,null,true);
+            assertThat(vinculoInativo.statusCode()).isEqualTo(409);
+            assertThat(vinculoInativo.body()).contains("CATEGORIA_VINCULADA");
         }
         estoque.alterarCadastro(identidade,false,antiga.id(),antiga.nome(),false);
         assertThat(banco.queryForObject("SELECT ativo FROM categorias WHERE id=?",Boolean.class,antiga.id())).isFalse();
         assertThat(banco.queryForObject("SELECT count(*) FROM movimentacoes WHERE produto_id=?",Long.class,produto)).isOne();
         assertThat(banco.queryForObject("SELECT count(*) FROM auditoria WHERE entidade='CATEGORIA' AND entidade_id=? AND acao='EXCLUIR'",Long.class,antiga.id())).isZero();
+    }
+
+    @Test void duasExclusoesConcorrentesGeramUmaUnicaAuditoria() throws Exception {
+        Conta admin=criar("ADMINISTRADOR");
+        var identidade=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(admin.login());
+        var categoria=estoque.criarCadastro(identidade,false,"Categoria concorrente "+UUID.randomUUID());
+        String rota="/api/categorias/"+categoria.id();
+        var inicio = new CyclicBarrier(2);
+        try (var a=new Navegador(); var b=new Navegador(); var pool=Executors.newFixedThreadPool(2)) {
+            a.entrar(admin);
+            b.entrar(admin);
+            var primeira=pool.submit(() -> {
+                inicio.await(10,TimeUnit.SECONDS);
+                return a.enviar("DELETE",rota,null,null,true).statusCode();
+            });
+            var segunda=pool.submit(() -> {
+                inicio.await(10,TimeUnit.SECONDS);
+                return b.enviar("DELETE",rota,null,null,true).statusCode();
+            });
+            assertThat(java.util.List.of(primeira.get(15,TimeUnit.SECONDS),segunda.get(15,TimeUnit.SECONDS)))
+                .containsExactlyInAnyOrder(204,404);
+        }
+        assertThat(banco.queryForObject("SELECT count(*) FROM categorias WHERE id=?",Long.class,categoria.id())).isZero();
+        assertThat(banco.queryForObject("SELECT count(*) FROM auditoria WHERE entidade='CATEGORIA' AND entidade_id=? AND acao='EXCLUIR'",
+            Long.class,categoria.id())).isOne();
+    }
+
+    @Test void exclusaoConcorrenteComNovoProdutoPreservaIntegridade() throws Exception {
+        Conta admin=criar("ADMINISTRADOR"), gestor=criar("GESTOR");
+        var identidade=(br.com.sistemadeestoque.seguranca.Identidade)usuarios.loadUserByUsername(admin.login());
+        var categoria=estoque.criarCadastro(identidade,false,"Categoria para vínculo concorrente "+UUID.randomUUID());
+        String sku="CAT-"+UUID.randomUUID();
+        String produto="""
+            {"sku":"%s","nome":"Produto concorrente","categoriaId":%d,"custoUnitario":3.00,"estoqueMinimo":1}
+            """.formatted(sku,categoria.id());
+        var inicio=new CyclicBarrier(2);
+        try (var a=new Navegador(); var g=new Navegador(); var pool=Executors.newFixedThreadPool(2)) {
+            a.entrar(admin);
+            g.entrar(gestor);
+            var exclusao=pool.submit(() -> {
+                inicio.await(10,TimeUnit.SECONDS);
+                return a.enviar("DELETE","/api/categorias/"+categoria.id(),null,null,true).statusCode();
+            });
+            var criacao=pool.submit(() -> {
+                inicio.await(10,TimeUnit.SECONDS);
+                return g.enviar("POST","/api/produtos",produto,"application/json",true).statusCode();
+            });
+            int exclusaoStatus=exclusao.get(15,TimeUnit.SECONDS);
+            int criacaoStatus=criacao.get(15,TimeUnit.SECONDS);
+            assertThat(java.util.List.of(exclusaoStatus,criacaoStatus))
+                .isIn(java.util.List.of(204,400),java.util.List.of(409,201));
+            long registrosPreservados=criacaoStatus==201?1:0;
+            assertThat(banco.queryForObject("SELECT count(*) FROM categorias WHERE id=?",Long.class,categoria.id()))
+                .isEqualTo(registrosPreservados);
+            assertThat(banco.queryForObject("SELECT count(*) FROM produtos WHERE sku=? AND categoria_id=?",Long.class,sku,categoria.id()))
+                .isEqualTo(registrosPreservados);
+            assertThat(banco.queryForObject("SELECT count(*) FROM auditoria WHERE entidade='CATEGORIA' AND entidade_id=? AND acao='EXCLUIR'",
+                Long.class,categoria.id())).isEqualTo(1-registrosPreservados);
+        }
     }
 
     @Test void exclusaoDeCategoriaRequerAdministrador() throws Exception {
