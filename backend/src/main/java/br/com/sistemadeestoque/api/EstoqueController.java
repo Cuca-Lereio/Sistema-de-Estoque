@@ -31,6 +31,11 @@ public class EstoqueController {
     @PostMapping("/categorias") @ResponseStatus(HttpStatus.CREATED) public EstoqueServico.Cadastro categoria(@AuthenticationPrincipal Identidade i,@Valid @RequestBody Cadastro d){return estoque.criarCadastro(i,false,d.nome());}
     @PostMapping("/fornecedores") @ResponseStatus(HttpStatus.CREATED) public EstoqueServico.Cadastro fornecedor(@AuthenticationPrincipal Identidade i,@Valid @RequestBody Cadastro d){return estoque.criarCadastro(i,true,d.nome());}
     @PutMapping("/categorias/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void categoria(@AuthenticationPrincipal Identidade i,@PathVariable long id,@Valid @RequestBody AlteracaoCadastro d){estoque.alterarCadastro(i,false,id,d.nome(),d.ativo());}
+    @DeleteMapping("/categorias/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void excluirCategoria(@AuthenticationPrincipal Identidade i,@PathVariable long id) {
+        estoque.excluirCategoria(i,id);
+    }
     @PutMapping("/fornecedores/{id}") @ResponseStatus(HttpStatus.NO_CONTENT) public void fornecedor(@AuthenticationPrincipal Identidade i,@PathVariable long id,@Valid @RequestBody AlteracaoCadastro d){estoque.alterarCadastro(i,true,id,d.nome(),d.ativo());}
     @GetMapping("/produtos") public List<Map<String,Object>> produtos(@AuthenticationPrincipal Identidade i,@RequestParam(defaultValue="0") long depoisDe,@RequestParam(defaultValue="50") int limite,@RequestParam(defaultValue="") String busca){return estoque.produtos(i,depoisDe,limite,busca);}
     @PostMapping("/produtos") @ResponseStatus(HttpStatus.CREATED) public Map<String,Object> produto(@AuthenticationPrincipal Identidade i,@Valid @RequestBody Produto d){return estoque.criarProduto(i,d.sku(),d.nome(),d.categoriaId(),d.fornecedorId(),d.custoUnitario(),d.estoqueMinimo());}
@@ -41,6 +46,11 @@ public class EstoqueController {
     @ExceptionHandler(EstoqueServico.SaldoInsuficiente.class) @ResponseStatus(HttpStatus.CONFLICT)
     public Map<String,Object> saldoInsuficiente(EstoqueServico.SaldoInsuficiente e){
         return Map.of("codigo","SALDO_INSUFICIENTE","saldoDisponivel",e.saldo());
+    }
+    @ExceptionHandler(EstoqueServico.CategoriaVinculada.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String,String> categoriaVinculada() {
+        return Map.of("codigo","CATEGORIA_VINCULADA");
     }
     @ExceptionHandler(DataIntegrityViolationException.class) @ResponseStatus(HttpStatus.CONFLICT) public void conflito(){}
 }

@@ -16,7 +16,7 @@ public class AuditoriaServico {
     private final UsuariosServico usuarios;
     public AuditoriaServico(JdbcTemplate banco,UsuariosServico usuarios){this.banco=banco;this.usuarios=usuarios;}
     public enum Entidade { USUARIO,PRODUTO,CATEGORIA,FORNECEDOR,MOVIMENTACAO }
-    public enum Acao { CRIAR,ALTERAR,REDEFINIR_SENHA,AJUSTAR_ESTOQUE }
+    public enum Acao { CRIAR,ALTERAR,REDEFINIR_SENHA,AJUSTAR_ESTOQUE,EXCLUIR }
     public record Evento(long id,OffsetDateTime criadoEm,Long autorId,String autorLogin,String autorNome,String autorPerfil,
                          String entidade,long entidadeId,String acao,String antes,String depois){}
     public record Pagina(List<Evento> registros,Long proximo){}

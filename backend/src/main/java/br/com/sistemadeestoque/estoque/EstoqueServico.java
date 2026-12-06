@@ -4,6 +4,8 @@ import br.com.sistemadeestoque.seguranca.Identidade;
 import br.com.sistemadeestoque.auditoria.ContextoAuditoria;
 import br.com.sistemadeestoque.usuarios.UsuariosServico;
 import java.math.BigDecimal;
+import java.sql.SQLException;
+import org.springframework.dao.DataIntegrityViolationException;
 import java.util.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -58,6 +60,25 @@ public class EstoqueServico {
         bloquear(i,true);
         if(banco.update("UPDATE "+tabela(fornecedor)+" SET nome=?,ativo=? WHERE id=?",nome(nome,fornecedor?150:100),ativo,id)==0) falha(HttpStatus.NOT_FOUND);
     }
+    public static final class CategoriaVinculada extends ResponseStatusException {
+        public CategoriaVinculada() { super(HttpStatus.CONFLICT); }
+    }
+
+    @Transactional
+    public void excluirCategoria(Identidade i,long id) {
+        bloquear(i,true);
+        if (!"ADMINISTRADOR".equals(i.perfil())) falha(HttpStatus.FORBIDDEN);
+        if (id <= 0) falha(HttpStatus.BAD_REQUEST);
+        try {
+            if (banco.update("DELETE FROM categorias WHERE id=?",id)==0) falha(HttpStatus.NOT_FOUND);
+        } catch (DataIntegrityViolationException e) {
+            if (e.getMostSpecificCause() instanceof SQLException causa && "23503".equals(causa.getSQLState())) {
+                throw new CategoriaVinculada();
+            }
+            throw e;
+        }
+    }
+
     private Produto lerProduto(long id,boolean bloquear) {
         return banco.query("SELECT id,sku,nome,categoria_id,fornecedor_id,custo_unitario,saldo,estoque_minimo,ativo FROM produtos WHERE id=?"+(bloquear?" FOR UPDATE":""),
             (r,n)->new Produto(r.getLong(1),r.getString(2),r.getString(3),r.getLong(4),r.getObject(5,Long.class),r.getBigDecimal(6),r.getInt(7),r.getInt(8),r.getBoolean(9)),id)

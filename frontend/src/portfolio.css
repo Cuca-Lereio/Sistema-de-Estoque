@@ -145,3 +145,14 @@ tbody tr:hover {background:#f7faf4}
 @media(max-width:1000px){.paineis-duplos,.paineis-duplos.graficos,.grade-auditoria.com-detalhe{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:800px){.app{grid-template-columns:minmax(0,1fr)}.app>aside{gap:10px;border:0;border-bottom:1px solid var(--borda);padding:11px 12px}.app>aside nav button{padding:7px 11px;gap:7px;min-height:38px}.app>aside nav button svg{width:18px;height:18px}.app>aside .marca{padding:0;font-size:1.18rem}.app>aside .marca-icone{width:32px;height:32px}.app>aside .conta{padding:7px 0 0}.conteudo{padding:15px 12px 0}}
 @media(max-width:520px){.cabecalho-pagina .suave{font-size:.9rem}.indicadores{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.indicadores article.cartao-indicador{padding:10px;gap:7px;min-height:83px}.quadrado-icone{width:30px;height:30px;border-radius:8px}.quadrado-icone svg{width:19px;height:19px}.cartao-indicador .indicador-titulo{font-size:.73rem}.cartao-indicador strong{font-size:1.03rem}.cartao-indicador small{font-size:.66rem}.filtros-catalogo,.filtros-audit{grid-template-columns:minmax(0,1fr)}.painel{padding:12px}.distribuicao{gap:9px}.tela-login{grid-template-columns:1fr}}
+
+/* Confirmação de uma ação irreversível. */
+.dialogo-exclusao {width:min(455px,calc(100% - 28px));border:1px solid var(--borda);border-radius:14px;padding:20px;color:#14221b;background:#fff;box-shadow:0 18px 54px #172e2540}
+.dialogo-exclusao::backdrop {background:#132c22a0}
+.dialogo-exclusao p {margin-top:7px;color:var(--suave);overflow-wrap:anywhere}
+.dialogo-exclusao .acoes {justify-content:flex-end;margin-top:18px}
+.perigo-secundario {color:#88372f}
+.perigo-secundario:hover:not(:disabled) {background:#fae4e2;border-color:#daaaa6}
+.perigo {background:#9b372f;color:#fff;border-color:#9b372f}
+.perigo:hover:not(:disabled) {background:#812a25;color:#fff;border-color:#812a25}
+.audit-excluir {background:#fae4e2;color:#96332e}

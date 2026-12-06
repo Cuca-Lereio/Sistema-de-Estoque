@@ -47,6 +47,9 @@ Os [conceitos da reformulação](docs/imagens/portfolio/) são imagens geradas p
 | Ajustar estoque com justificativa | ✅ | ✅ | — |
 | Consultar custos e relatórios financeiros | ✅ | ✅ | — |
 | Gerenciar usuários e consultar auditoria | ✅ | — | — |
+| Excluir categorias sem vínculos | ✅ | — | — |
+
+A exclusão preserva vínculos atuais e referências históricas de produtos registradas na auditoria. Para uma categoria vinculada, use a desativação. Os eventos de auditoria permanecem disponíveis.
 
 O backend omite campos de custo em respostas destinadas ao Operador. A interface não é a única responsável pela autorização.
 
@@ -57,7 +60,7 @@ O backend omite campos de custo em respostas destinadas ao Operador. A interface
 | Frontend | React 19, TypeScript 5, Vite 7 |
 | Backend | Java 25, Spring Boot 4.1.3, Spring Security |
 | Persistência | PostgreSQL 18, JDBC / `JdbcTemplate`, SQL parametrizado |
-| Migrações | Flyway (V1–V6) |
+| Migrações | Flyway (V1–V7) |
 | Infraestrutura | Docker, Docker Compose, imagens multi-stage |
 | Qualidade | JUnit, Maven, GitHub Actions, Gitleaks, `npm audit` |
 
@@ -69,7 +72,7 @@ A persistência utiliza **SQL explícito**, em vez de repositórios JPA, para co
 flowchart LR
     U["Navegador<br/>React + TypeScript"] -->|"HTTP local / mesma origem"| A["Spring Boot<br/>API REST + segurança + serviços"]
     A -->|"JDBC / SQL parametrizado"| B[("PostgreSQL 18")]
-    M["Serviço de migração<br/>Flyway"] -->|"V1–V6"| B
+    M["Serviço de migração<br/>Flyway"] -->|"V1–V7"| B
 ```
 
 O Docker Compose mantém o banco na rede do projeto, sem publicar a porta 5432. O perfil de implantação local validado usa uma rede Docker interna. A interface e a API são servidas pela aplicação Java em `127.0.0.1:8080`. Migrações e execução usam credenciais distintas.
