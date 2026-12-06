@@ -1,3 +1,5 @@
+ARG LIBXML2_VERSAO=2.15.4+dfsg-1~bpo13+1
+
 FROM golang:1.27-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS compilacao
 WORKDIR /src
 RUN git init && git fetch --depth=1 https://github.com/tianon/gosu.git 29b939aa5bd4dc588af765b8248f6e39150d2565 && git checkout --detach FETCH_HEAD \
@@ -18,10 +20,38 @@ COPY --from=compilacao /out/gosu /usr/local/bin/gosu
 RUN gosu nobody true
 COPY --chmod=755 10-papeis.sh /docker-entrypoint-initdb.d/10-papeis.sh
 
-# Distribui somente o sistema de arquivos corrigido, inclusive quando a imagem é exportada.
+FROM preparado AS fontes-xml
+ARG LIBXML2_VERSAO
+WORKDIR /src
+RUN printf '%s\n' 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/libxml2.list \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends build-essential bison flex pkg-config curl ca-certificates gettext \
+        "libxml2-dev=$LIBXML2_VERSAO" "libxml2-16=$LIBXML2_VERSAO" \
+        libssl-dev libreadline-dev zlib1g-dev libicu-dev liblz4-dev libzstd-dev libnuma-dev liburing-dev \
+        uuid-dev libkrb5-dev libldap2-dev libpam0g-dev libsystemd-dev libselinux1-dev libgcrypt20-dev
+COPY --chmod=755 compilar-xml.sh /usr/local/bin/compilar-xml
+RUN compilar-xml xslt
+RUN compilar-xml postgres
+
+FROM preparado AS recompilado
+ARG LIBXML2_VERSAO
+COPY --from=fontes-xml /pacotes/ /tmp/pacotes/
+RUN printf '%s\n' 'deb http://deb.debian.org/debian trixie-backports main' > /etc/apt/sources.list.d/libxml2.list \
+    && apt-get update \
+    && apt-get -y --purge --no-install-recommends install "libxml2-16=$LIBXML2_VERSAO" \
+        /tmp/pacotes/estoque-postgresql-18.deb /tmp/pacotes/estoque-libxslt.deb \
+        postgresql-18- postgresql-client-18- libpq5- libxslt1.1- libxml2- \
+    && printf '%s\n' /opt/pg/lib /opt/xslt/lib > /etc/ld.so.conf.d/estoque-postgres.conf \
+    && ldconfig \
+    && ldd /opt/pg/bin/postgres | grep -F 'libxml2.so.16' \
+    && ldd "$(/opt/pg/bin/pg_config --pkglibdir)/pgxml.so" | grep -F '/opt/xslt/lib/libxslt.so.1' \
+    && test -z "$(find /usr /opt -name 'libxml2.so.2*' -print -quit)" \
+    && rm -rf /var/lib/apt/lists/* /tmp/pacotes
+
+# Distribui somente o sistema de arquivos final, sem camadas com a ABI antiga.
 FROM scratch
-COPY --from=preparado / /
-ENV PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/postgresql/18/bin \
+COPY --from=recompilado / /
+ENV PATH=/opt/pg/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
     LANG=en_US.utf8 PG_MAJOR=18 PGDATA=/var/lib/postgresql/18/docker
 VOLUME /var/lib/postgresql
 EXPOSE 5432
