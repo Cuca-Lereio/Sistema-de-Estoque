@@ -11,15 +11,29 @@
 
 Aplicação web para o controle de estoque de **uma única organização**. Reúne cadastro de produtos, operações de entrada e saída, indicadores, relatórios e trilha de auditoria. O objetivo do projeto é demonstrar desenvolvimento full-stack com **integridade transacional, segurança por perfil, testes automatizados e implantação reproduzível com Docker**.
 
-> **Estado do projeto:** a v0.7.1 foi concluída e validada em implantação **local**. Não há demonstração pública hospedada. A configuração fornecida não deve ser exposta diretamente à internet sem avaliação adicional.
+> **Estado do projeto:** a v0.7.1 foi validada em implantação **local**. A galeria mostra a interface reformulada em laboratório. A exposição à internet exige avaliação adicional.
+
+## Galeria
+
+Capturas reais da interface em execução, feitas em um laboratório local com dados sintéticos.
+
+| Visão geral | Produtos |
+| --- | --- |
+| [![Painel com indicadores, gráficos e alertas](docs/imagens/capturas/visao-geral-v071.png)](docs/imagens/capturas/visao-geral-v071.png) | [![Catálogo de produtos com busca e filtros](docs/imagens/capturas/produtos-v071.png)](docs/imagens/capturas/produtos-v071.png) |
+
+| Relatórios | Auditoria administrativa |
+| --- | --- |
+| [![Relatório com filtros, gráficos e exportações](docs/imagens/capturas/relatorios-v071.png)](docs/imagens/capturas/relatorios-v071.png) | [![Lista de registros e detalhe antes e depois](docs/imagens/capturas/auditoria-v071.png)](docs/imagens/capturas/auditoria-v071.png) |
+
+Os [conceitos da reformulação](docs/imagens/portfolio/) são imagens geradas por IA usadas como referência de composição e identidade visual.
 
 ## Funcionalidades
 
 - **Painel:** totais de produtos, unidades em estoque, alertas de estoque mínimo e visão financeira quando autorizada.
-- **Cadastros:** categorias, fornecedores e produtos com SKU, custo unitário e estoque mínimo.
+- **Cadastros:** categorias, fornecedores e produtos com SKU, custo unitário e estoque mínimo. O catálogo oferece busca, filtros e paginação.
 - **Movimentações:** entradas, saídas e ajustes justificados, com saldo anterior e posterior e histórico consultável.
 - **Integridade:** transações PostgreSQL, validações de saldo, proteção contra saídas concorrentes e idempotência por UUID para evitar duplicação por reenvio.
-- **Relatórios:** filtros por período, produto e operação, gráficos, posição atual por categoria, itens críticos e exportação CSV/XLSX.
+- **Relatórios:** filtros por período, produto e operação, gráficos de entradas e saídas, posição atual por categoria, itens críticos e exportação CSV/XLSX.
 - **Usuários e acesso:** perfis Administrador, Gestor e Operador, com permissões conferidas no servidor.
 - **Auditoria:** registro persistente de alterações administrativas, com consulta restrita a administradores e proteção por gatilhos no banco.
 
@@ -58,7 +72,7 @@ flowchart LR
     M["Serviço de migração<br/>Flyway"] -->|"V1–V6"| B
 ```
 
-O Docker Compose mantém o banco em uma rede interna, sem publicar a porta 5432. A interface e a API são servidas pela aplicação Java em `127.0.0.1:8080`. Migrações e execução usam credenciais distintas.
+O Docker Compose mantém o banco na rede do projeto, sem publicar a porta 5432. O perfil de implantação local validado usa uma rede Docker interna. A interface e a API são servidas pela aplicação Java em `127.0.0.1:8080`. Migrações e execução usam credenciais distintas.
 
 ## Executar localmente com Docker
 
