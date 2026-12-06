@@ -24,8 +24,8 @@ jobs:
           --health-retries 10
     env:
       ESTOQUE_DB_URL: jdbc:postgresql://127.0.0.1:5432/estoque_teste
-      ESTOQUE_DB_USUARIO: estoque_ci
-      ESTOQUE_DB_SENHA: ci-${{ github.run_id }}-${{ github.run_attempt }}
+      ESTOQUE_DB_USUARIO: estoque_app
+      ESTOQUE_DB_SENHA: app-ci-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -36,6 +36,24 @@ jobs:
           java-version: '25'
           cache: maven
           cache-dependency-path: backend/pom.xml
+      - name: Provisionar papéis no banco descartável
+        env:
+          PGHOST: 127.0.0.1
+          POSTGRES_USER: estoque_ci
+          POSTGRES_DB: estoque_teste
+          POSTGRES_PASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          PGPASSWORD: ci-${{ github.run_id }}-${{ github.run_attempt }}
+          ESTOQUE_MIGRACAO_SENHA: migracao-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          ESTOQUE_APP_SENHA: ${{ env.ESTOQUE_DB_SENHA }}
+        run: sh infra/postgres/10-papeis.sh
+      - name: Migrar com credenciais segregadas
+        working-directory: backend
+        env:
+          ESTOQUE_DB_USUARIO: estoque_migracao
+          ESTOQUE_DB_SENHA: migracao-ci-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          mvn --batch-mode --no-transfer-progress -DskipTests package
+          java -jar target/sistema-de-estoque-*.jar migrar
       - name: Compilar e testar com PostgreSQL
         working-directory: backend
         run: mvn --batch-mode --no-transfer-progress verify
@@ -49,9 +67,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
-      - name: Instalar dependências e gerar arquivo de bloqueio
+      - name: Instalar dependências do arquivo de bloqueio
         working-directory: frontend
-        run: npm install --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Verificar TypeScript e compilar React
         working-directory: frontend
         run: npm run build
@@ -73,6 +91,8 @@ jobs:
           persist-credentials: false
       - name: Compilar e iniciar aplicação integrada
         env:
+          ESTOQUE_MIGRACAO_SENHA: migracao-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          ESTOQUE_APP_SENHA: app-ci-${{ github.run_id }}-${{ github.run_attempt }}
           ESTOQUE_DB_SENHA: ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           docker compose up -d --build
@@ -86,6 +106,8 @@ jobs:
       - name: Encerrar ambiente descartável
         if: always()
         env:
+          ESTOQUE_MIGRACAO_SENHA: migracao-ci-${{ github.run_id }}-${{ github.run_attempt }}
+          ESTOQUE_APP_SENHA: app-ci-${{ github.run_id }}-${{ github.run_attempt }}
           ESTOQUE_DB_SENHA: ci-${{ github.run_id }}-${{ github.run_attempt }}
         run: docker compose down -v
 

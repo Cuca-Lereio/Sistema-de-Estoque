@@ -13,7 +13,7 @@ spring:
     hibernate:
       ddl-auto: validate
   flyway:
-    enabled: true
+    enabled: false
 server:
   address: ${ESTOQUE_ENDERECO:127.0.0.1}
   port: ${ESTOQUE_PORTA:8080}

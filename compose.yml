@@ -1,33 +1,52 @@
+x-aplicacao: &aplicacao
+  image: ${COMPOSE_PROJECT_NAME:?}-app:0.7.1
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
 services:
   banco:
-    image: postgres:18
+    build: infra/postgres
+    image: ${COMPOSE_PROJECT_NAME:?}-banco:0.7.1
     environment:
       POSTGRES_DB: estoque
       POSTGRES_USER: estoque
       POSTGRES_PASSWORD: ${ESTOQUE_DB_SENHA:?Defina ESTOQUE_DB_SENHA}
+      ESTOQUE_MIGRACAO_SENHA: ${ESTOQUE_MIGRACAO_SENHA:?Defina ESTOQUE_MIGRACAO_SENHA}
+      ESTOQUE_APP_SENHA: ${ESTOQUE_APP_SENHA:?Defina ESTOQUE_APP_SENHA}
     volumes:
       - dados:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL","pg_isready -U estoque -d estoque"]
+      test: ["CMD","pg_isready","-h","127.0.0.1","-U","estoque","-d","estoque"]
       interval: 5s
       timeout: 5s
       retries: 15
     restart: unless-stopped
-  sistema:
+  migrar:
+    <<: *aplicacao
     build: .
+    command: ["migrar"]
     environment:
       ESTOQUE_DB_URL: jdbc:postgresql://banco:5432/estoque
-      ESTOQUE_DB_USUARIO: estoque
-      ESTOQUE_DB_SENHA: ${ESTOQUE_DB_SENHA:?Defina ESTOQUE_DB_SENHA}
+      ESTOQUE_DB_USUARIO: estoque_migracao
+      ESTOQUE_DB_SENHA: ${ESTOQUE_MIGRACAO_SENHA:?}
+    depends_on:
+      banco:
+        condition: service_healthy
+  sistema:
+    <<: *aplicacao
+    pull_policy: never
+    environment:
+      ESTOQUE_DB_URL: jdbc:postgresql://banco:5432/estoque
+      ESTOQUE_DB_USUARIO: estoque_app
+      ESTOQUE_DB_SENHA: ${ESTOQUE_APP_SENHA:?}
       ESTOQUE_ENDERECO: 0.0.0.0
       ESTOQUE_ADMIN_LOGIN: ${ESTOQUE_ADMIN_LOGIN-}
       ESTOQUE_ADMIN_SENHA: ${ESTOQUE_ADMIN_SENHA-}
       ESTOQUE_ADMIN_NOME: ${ESTOQUE_ADMIN_NOME-Administrador}
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:${ESTOQUE_PORTA_HOST:-8080}:8080"
     depends_on:
-      banco:
-        condition: service_healthy
+      migrar:
+        condition: service_completed_successfully
     restart: unless-stopped
 volumes:
   dados:

@@ -190,8 +190,21 @@ class AutenticacaoTest {
         var entrada=br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.ENTRADA;
         var saida=br.com.sistemadeestoque.estoque.EstoqueServico.Tipo.SAIDA;
         UUID chave=UUID.randomUUID();
-        var m=estoque.movimentar(o,chave,id,entrada,5,"Teste entrada");
-        assertThat(estoque.movimentar(o,chave,id,entrada,5,"Teste entrada").id()).isEqualTo(m.id());
+        var barreira = new java.util.concurrent.CyclicBarrier(2);
+        java.util.concurrent.Callable<Long> repetirEntrada = () -> {
+            barreira.await(10, java.util.concurrent.TimeUnit.SECONDS);
+            return estoque.movimentar(o,chave,id,entrada,5,"Teste entrada").id();
+        };
+        long movimentoId;
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var primeira = pool.submit(repetirEntrada);
+            var segunda = pool.submit(repetirEntrada);
+            movimentoId = primeira.get(15, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(segunda.get(15, java.util.concurrent.TimeUnit.SECONDS)).isEqualTo(movimentoId);
+        }
+        assertThat(banco.queryForObject("SELECT count(*) FROM movimentacoes WHERE operacao_id=?", Long.class, chave))
+            .isEqualTo(1L);
+        assertThat(estoque.movimentar(o,chave,id,entrada,5,"Teste entrada").id()).isEqualTo(movimentoId);
         assertThatThrownBy(()->estoque.movimentar(o,chave,id,entrada,6,"Teste entrada")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         assertThatThrownBy(()->estoque.movimentar(o,UUID.randomUUID(),id,saida,6,"Sem saldo")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
         assertThatThrownBy(()->estoque.movimentar(o,UUID.randomUUID(),id,entrada,0,"Quantidade inválida")).isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
