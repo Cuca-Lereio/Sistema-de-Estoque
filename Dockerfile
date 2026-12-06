@@ -5,7 +5,7 @@ RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY frontend/ ./
 RUN npm run build
 
-FROM maven:3.9-eclipse-temurin-25 AS compilacao
+FROM maven:3.10.0-eclipse-temurin-27 AS compilacao
 WORKDIR /app
 COPY backend/pom.xml ./
 COPY backend/src ./src
