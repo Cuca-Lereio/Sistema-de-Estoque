@@ -1,15 +1,11 @@
-<div align="center">
-  <img src="frontend/public/assets/marca-estoque.svg" alt="Marca do Sistema de Estoque" width="88" />
-
-  # Sistema de Controle de Estoque
-
-  **Gestão de produtos, movimentações e relatórios com rastreabilidade e controle de acesso.**
-
-  Projeto full-stack de portfólio · **v0.7.1** · interface em português · execução local
-
-  [![Integração contínua](https://github.com/Cuca-Lereio/Sistema-de-Estoque/actions/workflows/ci.yml/badge.svg)](https://github.com/Cuca-Lereio/Sistema-de-Estoque/actions/workflows/ci.yml)
-  [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue)](LICENSE)
-</div>
+<p align="center"><img src="frontend/public/assets/marca-estoque.svg" alt="Marca do Sistema de Estoque" width="88"></p>
+<h1 align="center">Sistema de Controle de Estoque</h1>
+<p align="center"><strong>Gestão de produtos, movimentações e relatórios com rastreabilidade e controle de acesso.</strong></p>
+<p align="center">Projeto full-stack de portfólio · <strong>v0.7.1</strong> · interface em português · execução local</p>
+<p align="center">
+  <a href="https://github.com/Cuca-Lereio/Sistema-de-Estoque/actions/workflows/ci.yml"><img src="https://github.com/Cuca-Lereio/Sistema-de-Estoque/actions/workflows/ci.yml/badge.svg" alt="Integração contínua"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue" alt="Licença MIT"></a>
+</p>
 
 ## Visão geral
 
