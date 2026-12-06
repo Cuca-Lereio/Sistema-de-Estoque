@@ -52,6 +52,7 @@ public class ConfiguracaoSeguranca {
                 .requestMatchers(HttpMethod.GET, "/api/relatorios", "/api/relatorios/movimentacoes.csv", "/api/relatorios/movimentacoes.xlsx").hasAnyRole("ADMINISTRADOR","GESTOR")
                 .requestMatchers(HttpMethod.GET, "/api/produtos", "/api/categorias", "/api/fornecedores", "/api/movimentacoes", "/api/painel").authenticated()
                 .requestMatchers(HttpMethod.POST, "/api/movimentacoes").hasAnyRole("ADMINISTRADOR","GESTOR","OPERADOR")
+                .requestMatchers(HttpMethod.DELETE,"/api/categorias/*").hasRole("ADMINISTRADOR")
                 .requestMatchers("/api/produtos/**", "/api/categorias/**", "/api/fornecedores/**").hasAnyRole("ADMINISTRADOR","GESTOR")
                 .anyRequest().denyAll())
             .requestCache(cache -> cache.disable())

@@ -14,6 +14,9 @@ async function resposta<T>(r: Response): Promise<T> {
     }
     if(r.status===409){
       const corpo=await r.json().catch(()=>null);
+      if(corpo?.codigo==='CATEGORIA_VINCULADA'){
+        detalhe='Esta categoria tem vínculos com produtos ou com o histórico do estoque. Você pode desativá-la pela opção Editar.';
+      }
       if(corpo?.codigo==='SALDO_INSUFICIENTE' && Number.isSafeInteger(corpo.saldoDisponivel) && corpo.saldoDisponivel>=0){
         const saldo=corpo.saldoDisponivel;
         detalhe='Estoque insuficiente. Saldo disponível: '+saldo.toLocaleString('pt-BR')+(saldo===1?' unidade.':' unidades.');

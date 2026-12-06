@@ -3,7 +3,7 @@ import {api} from './api';
 import {CabecalhoPainel,Icone} from './Interface';
 
 const entidades:Record<string,string>={USUARIO:'Usuário',PRODUTO:'Produto',CATEGORIA:'Categoria',FORNECEDOR:'Fornecedor',MOVIMENTACAO:'Movimentação'};
-const acoes:Record<string,string>={CRIAR:'Cadastro',ALTERAR:'Alteração',REDEFINIR_SENHA:'Redefinição de senha',AJUSTAR_ESTOQUE:'Ajuste de estoque'};
+const acoes:Record<string,string>={CRIAR:'Cadastro',ALTERAR:'Alteração',REDEFINIR_SENHA:'Redefinição de senha',AJUSTAR_ESTOQUE:'Ajuste de estoque',EXCLUIR:'Exclusão'};
 const perfis:Record<string,string>={ADMINISTRADOR:'Administrador',GESTOR:'Gestor',OPERADOR:'Operador'};
 const campos:Record<string,string>={login:'Login',nome:'Nome',perfil:'Perfil',ativo:'Situação',sku:'SKU',categoriaId:'ID da categoria',fornecedorId:'ID do fornecedor',custoUnitario:'Custo unitário',estoqueMinimo:'Estoque mínimo',produtoId:'ID do produto',tipo:'Tipo',quantidade:'Quantidade',saldoAnterior:'Saldo anterior',saldoPosterior:'Saldo posterior'};
 const tipos:Record<string,string>={AJUSTE_ENTRADA:'Ajuste de entrada',AJUSTE_SAIDA:'Ajuste de saída'};
@@ -26,11 +26,12 @@ function resumo(v:Evento){
   const mudancas=alteracoes(v);
   if(v.acao==='REDEFINIR_SENHA')return 'Senha redefinida · sessões revogadas';
   if(v.acao==='CRIAR')return 'Novo cadastro';
+  if(v.acao==='EXCLUIR')return 'Categoria excluída definitivamente';
   if(v.acao==='AJUSTAR_ESTOQUE'){const d=estado(v.depois);return (tipos[String(d.tipo)]??'Ajuste')+' · saldo '+String(d.saldoAnterior??'—')+' → '+String(d.saldoPosterior??'—')}
   if(mudancas.length===1){const m=mudancas[0];return campos[m.k]+': '+m.antes+' → '+m.depois}
   return mudancas.length?mudancas.length+' campos alterados': 'Operação registrada';
 }
-function estiloAcao(acao:string){return acao==='CRIAR'?'audit-criar':acao==='REDEFINIR_SENHA'?'audit-senha':acao==='AJUSTAR_ESTOQUE'?'audit-ajuste':'audit-alterar'}
+function estiloAcao(acao:string){return acao==='EXCLUIR'?'audit-excluir':acao==='CRIAR'?'audit-criar':acao==='REDEFINIR_SENHA'?'audit-senha':acao==='AJUSTAR_ESTOQUE'?'audit-ajuste':'audit-alterar'}
 const dataEvento=(v:string)=>new Date(v).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
 const iconeEntidade:Record<string,string>={PRODUTO:'produtos',CATEGORIA:'categorias',FORNECEDOR:'fornecedores',USUARIO:'usuarios',MOVIMENTACAO:'movimentacoes'};
 function Detalhes({evento,fechar}:{evento:Evento;fechar:()=>void}){
