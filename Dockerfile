@@ -1,4 +1,4 @@
-FROM node:24-bookworm-slim AS interface
+FROM node:26-bookworm-slim AS interface
 WORKDIR /app
 COPY frontend/package*.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
