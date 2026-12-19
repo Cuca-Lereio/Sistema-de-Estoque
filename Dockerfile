@@ -12,7 +12,7 @@ COPY backend/src ./src
 COPY --from=interface /app/dist ./src/main/resources/static
 RUN mvn --batch-mode --no-transfer-progress -DskipTests package
 
-FROM eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c AS runtime
+FROM eclipse-temurin:25-jre@sha256:daac5882d913911e9e6a8636545b89fa774963a97a2f18f57825d288246ff15a AS runtime
 # O processo Java é o PID 1. A distribuição inclui um supervisor sem uso.
 RUN rm /usr/bin/pebble
 # Não inclui as camadas da imagem base que ainda continham o supervisor.
